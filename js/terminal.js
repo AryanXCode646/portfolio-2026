@@ -1,343 +1,399 @@
 /**
- * 2026 Motion Designer - Interactive Terminal Simulator (AryanOS v2.6)
- * Terminal CLI for recruiters and developers with Strict Sanitization & Anti-XSS Protection.
+ * Portfolio CLI Simulator.
+ *
+ * Safe, keyboard-accessible command-line interface grounded in `portfolioData`.
+ * Uses safe DOM node construction (`createElement` + `textContent`) and event
+ * delegation instead of `innerHTML` or inline `onclick` handlers.
  */
 
-class InteractiveTerminal {
-  constructor(containerId, inputId, outputId) {
-    this.container = document.getElementById(containerId);
-    this.input = document.getElementById(inputId);
-    this.output = document.getElementById(outputId);
-    this.history = [];
-    this.historyIndex = -1;
+(function (global) {
+  'use strict';
 
-    if (!this.container || !this.input || !this.output) return;
+  class InteractiveTerminal {
+    constructor(containerId, inputId, outputId) {
+      this.container = document.getElementById(containerId);
+      this.input = document.getElementById(inputId);
+      this.output = document.getElementById(outputId);
+      this.history = [];
+      this.historyIndex = -1;
 
-    this.init();
-  }
+      if (!this.container || !this.input || !this.output) return;
+      this.init();
+    }
 
-  init() {
-    this.printWelcome();
-    this.attachEvents();
-  }
+    init() {
+      this.printWelcome();
+      this.attachEvents();
+    }
 
-  printWelcome() {
-    this.output.innerHTML = `
-      <div class="term-line term-intro">
-        <span class="term-cyan">[ SYSTEM: ARYAN_OS v2.6 // CREATIVE_AI_CORE_ONLINE ]</span>
-        <br><span class="term-dim">Session started: 2026.4 // Node: Rudrapur (U.S. Nagar), IN // Latency: &lt;50ms</span>
-        <br>Type <span class="term-accent term-clickable" onclick="window.terminalInstance.runCommand('help')">'help'</span> to explore technical commands or click the action pills below.
-      </div>
-    `;
-  }
+    el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
 
-  attachEvents() {
-    this.input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        const cmd = this.input.value.trim();
-        if (cmd) {
-          this.history.push(cmd);
-          this.historyIndex = this.history.length;
-          this.execute(cmd);
-          this.input.value = '';
+    printWelcome() {
+      this.output.textContent = '';
+      const line = this.el('div', 'term-line term-intro');
+
+      const header = this.el('span', 'term-cyan', 'PORTFOLIO CLI // ARYAN SAXENA');
+      const sub = this.el(
+        'span',
+        'term-dim',
+        'Client-side command reference grounded in portfolioData. No local OS access.'
+      );
+      const hint = this.el('span', null, 'Type ');
+      const helpBtn = this.el('button', 'term-accent term-clickable term-inline-btn', 'help');
+      helpBtn.type = 'button';
+      helpBtn.setAttribute('data-cmd', 'help');
+      const tail = this.el('span', null, ' or select a quick command below.');
+
+      line.append(
+        header,
+        document.createElement('br'),
+        sub,
+        document.createElement('br'),
+        hint,
+        helpBtn,
+        tail
+      );
+      this.output.appendChild(line);
+    }
+
+    attachEvents() {
+      this.input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const cmd = this.input.value.trim();
+          if (cmd) {
+            this.history.push(cmd);
+            this.historyIndex = this.history.length;
+            this.execute(cmd);
+            this.input.value = '';
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (this.historyIndex > 0) {
+            this.historyIndex -= 1;
+            this.input.value = this.history[this.historyIndex];
+          }
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (this.historyIndex < this.history.length - 1) {
+            this.historyIndex += 1;
+            this.input.value = this.history[this.historyIndex];
+          } else {
+            this.historyIndex = this.history.length;
+            this.input.value = '';
+          }
         }
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        if (this.historyIndex > 0) {
-          this.historyIndex--;
-          this.input.value = this.history[this.historyIndex];
-        }
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        if (this.historyIndex < this.history.length - 1) {
-          this.historyIndex++;
-          this.input.value = this.history[this.historyIndex];
-        } else {
-          this.historyIndex = this.history.length;
-          this.input.value = '';
-        }
-      }
-    });
+      });
 
-    this.container.addEventListener('click', () => {
+      this.output.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cmd]');
+        if (btn) {
+          e.stopPropagation();
+          const cmd = btn.getAttribute('data-cmd');
+          if (cmd) this.runCommand(cmd);
+        }
+      });
+
+      this.container.addEventListener('click', (e) => {
+        if (!e.target.closest('a, button')) {
+          this.input.focus();
+        }
+      });
+    }
+
+    runCommand(cmd) {
+      this.input.value = cmd;
+      this.execute(cmd);
+      this.input.value = '';
       this.input.focus();
+    }
+
+    execute(rawCmd) {
+      const cleanCmd = String(rawCmd || '').trim();
+      if (!cleanCmd) return;
+
+      const args = cleanCmd.split(/\s+/);
+      const command = args[0].toLowerCase();
+      const subArg = args[1] ? args[1].toLowerCase() : null;
+
+      const echo = this.el('div', 'term-line term-input-echo');
+      echo.append(
+        this.el('span', 'term-prompt', 'visitor@portfolio:~$ '),
+        this.el('span', 'term-user-text', cleanCmd)
+      );
+      this.output.appendChild(echo);
+
+      switch (command) {
+        case 'help':
+          this.appendHelp();
+          break;
+        case 'whoami':
+        case 'about':
+          this.appendWhoami();
+          break;
+        case 'education':
+          this.appendEducation();
+          break;
+        case 'skills':
+          this.appendSkills(subArg);
+          break;
+        case 'projects':
+          this.appendProjects();
+          break;
+        case 'project':
+          this.appendProjectDetail(subArg);
+          break;
+        case 'contact':
+          this.appendContact();
+          break;
+        case 'github': {
+          const url =
+            typeof global.SecurityUtils !== 'undefined'
+              ? global.SecurityUtils.sanitizeUrl(portfolioData.personal.github)
+              : portfolioData.personal.github;
+          const wrap = this.el('div', 'term-response term-green');
+          wrap.append('Opening GitHub profile: ');
+          const a = this.el('a', 'term-link', url);
+          a.href = url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          wrap.appendChild(a);
+          this.output.appendChild(wrap);
+          window.open(url, '_blank', 'noopener,noreferrer');
+          break;
+        }
+        case 'theme':
+          if (typeof global.toggleTheme === 'function') {
+            const newTheme = global.toggleTheme();
+            const wrap = this.el('div', 'term-response term-green');
+            wrap.append('Switched theme to: ', this.el('strong', null, newTheme));
+            this.output.appendChild(wrap);
+          }
+          break;
+        case 'clear':
+        case 'cls':
+          this.output.textContent = '';
+          break;
+        default: {
+          const err = this.el('div', 'term-response term-err');
+          err.append(
+            "Command not recognized: '",
+            this.el('span', 'term-err-text', cleanCmd),
+            "'. Type "
+          );
+          const helpBtn = this.el('button', 'term-accent term-clickable term-inline-btn', 'help');
+          helpBtn.type = 'button';
+          helpBtn.setAttribute('data-cmd', 'help');
+          err.append(helpBtn, ' for available commands.');
+          this.output.appendChild(err);
+        }
+      }
+
+      this.scrollToBottom();
+    }
+
+    appendWhoami() {
+      const p = portfolioData.personal;
+      const box = this.el('div', 'term-response');
+      const title = this.el('p');
+      title.append(this.el('strong', 'term-cyan', p.name), ` — ${p.title} (${p.headline})`);
+      const bio = this.el('p', 'term-dim', p.bio);
+      const edu = this.el('p', null, `Education: ${p.degree} — ${p.college}`);
+      const loc = this.el('p', 'term-accent', `Location: ${p.location} | ${p.status}`);
+      box.append(title, bio, edu, loc);
+      this.output.appendChild(box);
+    }
+
+    appendHelp() {
+      const box = this.el('div', 'term-response');
+      box.appendChild(this.el('p', 'term-cyan', 'Available Portfolio Commands:'));
+      const grid = this.el('div', 'term-help-grid');
+
+      portfolioData.terminalHelp.forEach((item) => {
+        const row = this.el('div', 'term-help-row');
+        const cmdBtn = this.el('button', 'term-cmd term-clickable term-inline-btn', item.cmd);
+        cmdBtn.type = 'button';
+        cmdBtn.setAttribute('data-cmd', item.cmd);
+        row.append(
+          cmdBtn,
+          this.el('span', 'term-dots', ' — '),
+          this.el('span', 'term-desc', item.desc)
+        );
+        grid.appendChild(row);
+      });
+
+      box.appendChild(grid);
+      this.output.appendChild(box);
+    }
+
+    appendEducation() {
+      const box = this.el('div', 'term-response');
+      box.appendChild(this.el('p', 'term-cyan', 'Academic Credentials:'));
+      const list = this.el('div', 'term-edu-list');
+
+      portfolioData.education.forEach((ed) => {
+        const item = this.el('div', 'term-edu-item mb-2');
+        item.append(
+          this.el('div', 'term-cyan', `${ed.degree} (${ed.period})`),
+          this.el('div', 'term-white', `${ed.institution} — ${ed.university}`),
+          this.el('div', 'term-dim text-xs', ed.details)
+        );
+        list.appendChild(item);
+      });
+
+      box.appendChild(list);
+      this.output.appendChild(box);
+    }
+
+    appendSkills(filter) {
+      let filtered = portfolioData.skills;
+      let title = 'Technical Matrix:';
+
+      if (filter === '--ai' || filter === 'ai') {
+        filtered = filtered.filter((s) => s.category === 'ai-ml');
+        title = 'AI, ML & Computer Vision Skills:';
+      } else if (filter === '--sci' || filter === 'sci') {
+        filtered = filtered.filter((s) => s.category === 'scientific');
+        title = 'Scientific & Autonomous Systems Skills:';
+      } else if (filter === '--web' || filter === 'web') {
+        filtered = filtered.filter((s) => s.category === 'web-dev');
+        title = 'Web & UI Engineering Skills:';
+      } else if (filter === '--core' || filter === 'core') {
+        filtered = filtered.filter((s) => s.category === 'languages-core');
+        title = 'Languages & Tooling Skills:';
+      }
+
+      const box = this.el('div', 'term-response');
+      box.appendChild(this.el('p', 'term-cyan', title));
+      const grid = this.el('div', 'term-skills-grid');
+
+      filtered.forEach((s) => {
+        const item = this.el('div', 'term-skill-item');
+        const header = this.el('div', 'term-skill-header');
+        header.append(
+          this.el('strong', 'term-white', s.name),
+          this.el('span', 'term-cyan', `[${s.proficiency}]`)
+        );
+        item.append(header, this.el('div', 'term-dim text-xs', s.description));
+        grid.appendChild(item);
+      });
+
+      box.append(
+        grid,
+        this.el('p', 'term-dim mt-2', "Options: 'skills --ai', 'skills --sci', 'skills --web', 'skills --core'")
+      );
+      this.output.appendChild(box);
+    }
+
+    appendProjects() {
+      const box = this.el('div', 'term-response');
+      box.appendChild(this.el('p', 'term-cyan', 'Verified GitHub Case Studies:'));
+      const list = this.el('div', 'term-projects-list');
+
+      portfolioData.projects.forEach((p) => {
+        const item = this.el('div', 'term-project-item');
+        const titleRow = this.el('div', 'term-project-title');
+        const btn = this.el('button', 'term-accent term-clickable term-inline-btn', `[${p.num}] ${p.title}`);
+        btn.type = 'button';
+        btn.setAttribute('data-cmd', `project ${p.id}`);
+        titleRow.append(btn, this.el('span', 'term-badge', p.badge));
+
+        const tags = this.el('div', 'term-tags');
+        p.tech.forEach((t) => tags.appendChild(this.el('span', 'term-tag', t)));
+
+        item.append(titleRow, this.el('p', 'term-dim', p.tagline), tags);
+        list.appendChild(item);
+      });
+
+      box.append(
+        list,
+        this.el('p', 'term-dim mt-2', "Click a project above or run 'project q-plastic' / 'project arl'.")
+      );
+      this.output.appendChild(box);
+    }
+
+    appendProjectDetail(name) {
+      const target = name
+        ? portfolioData.projects.find((x) => x.id.toLowerCase().includes(name))
+        : portfolioData.projects[0];
+
+      if (!target) {
+        this.output.appendChild(
+          this.el('div', 'term-response term-warn', `Project '${name}' not found. Run 'projects' to list all.`)
+        );
+        return;
+      }
+
+      const box = this.el('div', 'term-response term-detail-box');
+      box.append(
+        this.el('h4', 'term-cyan', `[${target.num}] ${target.title}`),
+        this.el('p', 'term-white', target.problem),
+        this.el('p', 'term-dim', `Approach: ${target.approach}`),
+        this.el('p', 'term-green', `Measured / Verified: ${target.measuredResults}`),
+        this.el('p', 'term-dim', `Limitations: ${target.limitations}`),
+        this.el('p', 'term-dim', `Stack: ${target.tech.join(', ')}`)
+      );
+
+      const url =
+        typeof global.SecurityUtils !== 'undefined'
+          ? global.SecurityUtils.sanitizeUrl(target.github)
+          : target.github;
+      const link = this.el('a', 'term-link', `Repository: ${url}`);
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      box.appendChild(link);
+
+      this.output.appendChild(box);
+    }
+
+    appendContact() {
+      const p = portfolioData.personal;
+      const box = this.el('div', 'term-response');
+      box.appendChild(this.el('p', 'term-cyan', 'Verified Contact Channels:'));
+      const ul = this.el('ul', 'term-list');
+
+      const addRow = (label, value, href) => {
+        const li = this.el('li');
+        li.append(`${label}: `);
+        if (href) {
+          const safeHref =
+            typeof global.SecurityUtils !== 'undefined' ? global.SecurityUtils.sanitizeUrl(href) : href;
+          const a = this.el('a', 'term-link', value);
+          a.href = safeHref;
+          if (safeHref.startsWith('http')) {
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+          }
+          li.appendChild(a);
+        } else {
+          li.appendChild(this.el('span', 'term-white', value));
+        }
+        ul.appendChild(li);
+      };
+
+      addRow('Email', p.email, `mailto:${p.email}`);
+      addRow('Phone', p.phone, null);
+      addRow('Location', p.location, null);
+      addRow('GitHub', p.github, p.github);
+      addRow('LinkedIn', p.linkedin, p.linkedin);
+
+      box.appendChild(ul);
+      this.output.appendChild(box);
+    }
+
+    scrollToBottom() {
+      this.output.scrollTop = this.output.scrollHeight;
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', () => {
+      global.terminalInstance = new InteractiveTerminal('terminal-window', 'terminal-input', 'terminal-output');
     });
   }
-
-  runCommand(cmd) {
-    this.input.value = cmd;
-    this.execute(cmd);
-    this.input.value = '';
-    this.input.focus();
-  }
-
-  execute(rawCmd) {
-    const cleanCmd = rawCmd.trim();
-    const args = cleanCmd.split(' ');
-    const command = args[0].toLowerCase();
-    const subArg = args[1] ? args[1].toLowerCase() : null;
-
-    // Echo sanitized input
-    this.appendLine(`<div class="term-line term-input-echo"><span class="term-prompt">aryan@motion-lab:~$</span> <span class="term-user-text">${this.escapeHtml(cleanCmd)}</span></div>`);
-
-    switch (command) {
-      case 'help':
-        this.appendHelp();
-        break;
-
-      case 'whoami':
-      case 'about':
-        this.appendLine(`
-          <div class="term-response">
-            <p><strong class="term-cyan">${this.escapeHtml(portfolioData.personal.name)}</strong> // ${this.escapeHtml(portfolioData.personal.title)}</p>
-            <p class="term-dim">${this.escapeHtml(portfolioData.personal.bio)}</p>
-            <p>🎓 <strong>Education:</strong> ${this.escapeHtml(portfolioData.personal.degree)}</p>
-            <p class="term-dim">🏛️ ${this.escapeHtml(portfolioData.personal.college)}</p>
-            <p>📍 Location: <span class="term-accent">${this.escapeHtml(portfolioData.personal.location)}</span> | 🟢 Status: <span class="term-green">${this.escapeHtml(portfolioData.personal.status)}</span></p>
-          </div>
-        `);
-        break;
-
-      case 'education':
-        this.appendEducation();
-        break;
-
-      case 'skills':
-        this.appendSkills(subArg);
-        break;
-
-      case 'projects':
-        this.appendProjects();
-        break;
-
-      case 'project':
-        this.appendProjectDetail(subArg);
-        break;
-
-      case 'contact':
-        const email = SecurityShield.getEmail();
-        const phone = SecurityShield.getPhone();
-        this.appendLine(`
-          <div class="term-response">
-            <p class="term-cyan">📫 Direct Contact Credentials:</p>
-            <ul class="term-list">
-              <li>📧 Email: <a href="mailto:${this.escapeHtml(email)}" class="term-link">${this.escapeHtml(email)}</a></li>
-              <li>📞 Phone: <span class="term-white">${this.escapeHtml(phone)}</span></li>
-              <li>📍 Address: <span class="term-dim">${this.escapeHtml(portfolioData.personal.location)}</span></li>
-              <li>🐙 GitHub: <a href="${this.escapeHtml(portfolioData.personal.github)}" target="_blank" rel="noopener noreferrer" class="term-link">${this.escapeHtml(portfolioData.personal.github)}</a></li>
-              <li>💼 LinkedIn: <a href="${this.escapeHtml(portfolioData.personal.linkedin)}" target="_blank" rel="noopener noreferrer" class="term-link">${this.escapeHtml(portfolioData.personal.linkedin)}</a></li>
-            </ul>
-          </div>
-        `);
-        break;
-
-      case 'github':
-        this.appendLine(`<div class="term-response term-green">Opening GitHub repository: <a href="${this.escapeHtml(portfolioData.personal.github)}" target="_blank" rel="noopener noreferrer" class="term-link">${this.escapeHtml(portfolioData.personal.github)}</a></div>`);
-        window.open(portfolioData.personal.github, '_blank', 'noopener,noreferrer');
-        break;
-
-      case 'stats':
-        this.appendStats();
-        break;
-
-      case 'theme':
-        if (window.toggleTheme) {
-          const newTheme = window.toggleTheme();
-          this.appendLine(`<div class="term-response term-green">Switched theme mode to: <strong>${this.escapeHtml(newTheme)}</strong></div>`);
-        }
-        break;
-
-      case 'clear':
-      case 'cls':
-        this.output.innerHTML = '';
-        break;
-
-      case 'sudo':
-        if (subArg === 'hire' || subArg === 'hire-aryan') {
-          const emailAddr = SecurityShield.getEmail();
-          const phoneNum = SecurityShield.getPhone();
-          this.appendLine(`
-            <div class="term-response term-sudo-box">
-              <span class="term-green">✔ ACCESS AUTHORIZED: Priority Interview Pipeline Dispatched!</span>
-              <p>Aryan Saxena is ready to contribute to your engineering goals.</p>
-              <p>📞 Phone: <strong>${this.escapeHtml(phoneNum)}</strong> | ✉️ Email: <strong>${this.escapeHtml(emailAddr)}</strong></p>
-            </div>
-          `);
-        } else {
-          this.appendLine(`<div class="term-response term-warn">Permission denied: try running 'sudo hire'</div>`);
-        }
-        break;
-
-      default:
-        this.appendLine(`
-          <div class="term-response term-err">
-            Command not recognized: '<span class="term-err-text">${this.escapeHtml(cleanCmd)}</span>'.
-            Type <span class="term-accent term-clickable" onclick="window.terminalInstance.runCommand('help')">'help'</span> for available commands.
-          </div>
-        `);
-    }
-
-    this.scrollToBottom();
-  }
-
-  appendHelp() {
-    let rows = portfolioData.terminalHelp.map(item => `
-      <div class="term-help-row">
-        <span class="term-cmd term-clickable" onclick="window.terminalInstance.runCommand('${this.escapeHtml(item.cmd)}')">${this.escapeHtml(item.cmd)}</span>
-        <span class="term-dots">....................</span>
-        <span class="term-desc">${this.escapeHtml(item.desc)}</span>
-      </div>
-    `).join('');
-
-    this.appendLine(`
-      <div class="term-response">
-        <p class="term-cyan">⚡ Available Terminal Commands (2026 Core):</p>
-        <div class="term-help-grid">${rows}</div>
-      </div>
-    `);
-  }
-
-  appendEducation() {
-    let items = portfolioData.education.map(ed => `
-      <div class="term-edu-item mb-2">
-        <div class="term-cyan">🎓 ${this.escapeHtml(ed.degree)} (${this.escapeHtml(ed.period)})</div>
-        <div class="term-white">🏛️ ${this.escapeHtml(ed.institution)} — <span class="term-dim">${this.escapeHtml(ed.university)}</span></div>
-        <div class="term-dim text-xs">${this.escapeHtml(ed.details)}</div>
-      </div>
-    `).join('');
-
-    this.appendLine(`
-      <div class="term-response">
-        <p class="term-cyan">📚 Academic Credentials & Degrees:</p>
-        <div class="term-edu-list">${items}</div>
-      </div>
-    `);
-  }
-
-  appendSkills(filter) {
-    let filtered = portfolioData.skills;
-    let title = "Technical Matrix & Proficiency Breakdown:";
-
-    if (filter === '--ai' || filter === 'ai') {
-      filtered = filtered.filter(s => s.category === 'ai-ml');
-      title = "AI & Machine Learning Matrix [01]:";
-    } else if (filter === '--web' || filter === 'web') {
-      filtered = filtered.filter(s => s.category === 'web-dev');
-      title = "Full-Stack & Web Matrix [02]:";
-    } else if (filter === '--core' || filter === 'core') {
-      filtered = filtered.filter(s => s.category === 'languages-core');
-      title = "Languages & Core CS Matrix [03]:";
-    }
-
-    let items = filtered.map(s => `
-      <div class="term-skill-item">
-        <div class="term-skill-header">
-          <span>${s.icon} <strong class="term-white">${this.escapeHtml(s.name)}</strong> [${this.escapeHtml(s.experience)}]</span>
-          <span class="term-cyan">${s.level}%</span>
-        </div>
-        <div class="term-progress-bar">
-          <div class="term-progress-fill" style="width: ${s.level}%"></div>
-        </div>
-      </div>
-    `).join('');
-
-    this.appendLine(`
-      <div class="term-response">
-        <p class="term-cyan">${this.escapeHtml(title)}</p>
-        <div class="term-skills-grid">${items}</div>
-        <p class="term-dim mt-2">💡 Options: 'skills --ai', 'skills --web', 'skills --core'</p>
-      </div>
-    `);
-  }
-
-  appendProjects() {
-    let items = portfolioData.projects.map(p => `
-      <div class="term-project-item">
-        <div class="term-project-title">
-          <span>[${this.escapeHtml(p.num)}] ${p.icon} <strong class="term-accent">${this.escapeHtml(p.title)}</strong></span>
-          <span class="term-badge">${this.escapeHtml(p.badge)}</span>
-        </div>
-        <p class="term-dim">${this.escapeHtml(p.tagline)}</p>
-        <div class="term-tags">${p.tech.map(t => `<span class="term-tag">${this.escapeHtml(t)}</span>`).join(' ')}</div>
-      </div>
-    `).join('');
-
-    this.appendLine(`
-      <div class="term-response">
-        <p class="term-cyan">🚀 Featured Systems & Projects:</p>
-        <div class="term-projects-list">${items}</div>
-        <p class="term-dim mt-2">💡 Type 'project monopoly' to view architecture breakdown.</p>
-      </div>
-    `);
-  }
-
-  appendProjectDetail(name) {
-    if (!name || name === 'monopoly') {
-      const p = portfolioData.projects.find(x => x.id === 'monopoly') || portfolioData.projects[0];
-      this.appendLine(`
-        <div class="term-response term-detail-box">
-          <h4 class="term-cyan">[${this.escapeHtml(p.num)}] ${p.icon} ${this.escapeHtml(p.title)}</h4>
-          <p class="term-white">${this.escapeHtml(p.description)}</p>
-          <p class="term-accent">Key Architectural Highlights:</p>
-          <ul class="term-bullet-list">
-            ${p.highlights.map(h => `<li>✔ ${this.escapeHtml(h)}</li>`).join('')}
-          </ul>
-          <p class="term-dim">Tech Stack: ${this.escapeHtml(p.tech.join(', '))}</p>
-        </div>
-      `);
-    } else {
-      const p = portfolioData.projects.find(x => x.id.includes(name));
-      if (p) {
-        this.appendLine(`
-          <div class="term-response term-detail-box">
-            <h4 class="term-cyan">[${this.escapeHtml(p.num)}] ${p.icon} ${this.escapeHtml(p.title)}</h4>
-            <p>${this.escapeHtml(p.description)}</p>
-            <p class="term-dim">Tech: ${this.escapeHtml(p.tech.join(', '))}</p>
-          </div>
-        `);
-      } else {
-        this.appendLine(`<div class="term-response term-warn">Project '${this.escapeHtml(name)}' not found. Try 'projects' to list all.</div>`);
-      }
-    }
-  }
-
-  appendStats() {
-    let items = portfolioData.personal.stats.map(st => `
-      <div class="term-stat-pill">
-        <span class="term-stat-val">${this.escapeHtml(st.value)}</span>
-        <span class="term-stat-lbl">${this.escapeHtml(st.label)}</span>
-      </div>
-    `).join('');
-
-    this.appendLine(`
-      <div class="term-response">
-        <p class="term-cyan">📊 Performance Metrics & System Health:</p>
-        <div class="term-stats-flex">${items}</div>
-      </div>
-    `);
-  }
-
-  appendLine(html) {
-    this.output.insertAdjacentHTML('beforeend', html);
-  }
-
-  scrollToBottom() {
-    this.container.scrollTop = this.container.scrollHeight;
-  }
-
-  escapeHtml(str) {
-    if (typeof SecurityGuard !== 'undefined' && SecurityGuard.sanitize) {
-      return SecurityGuard.sanitize(str);
-    }
-    if (typeof str !== 'string') return String(str);
-    return str.replace(/&/g, '&amp;')
-              .replace(/</g, '&lt;')
-              .replace(/>/g, '&gt;')
-              .replace(/"/g, '&quot;')
-              .replace(/'/g, '&#039;');
-  }
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  window.terminalInstance = new InteractiveTerminal('terminal-window', 'terminal-input', 'terminal-output');
-});
+})(typeof window !== 'undefined' ? window : globalThis);

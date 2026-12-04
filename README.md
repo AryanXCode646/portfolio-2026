@@ -1,75 +1,136 @@
-# PORTFOLIO 2026 // ARYAN SAXENA
-### AI Engineer & Creative Full-Stack Architect
+# Portfolio 2026 — Aryan Saxena
 
-[![Live Website](https://img.shields.io/badge/Live_Site-Visit_Portfolio-00f0ff?style=for-the-badge&logo=google-chrome&logoColor=black)](https://aryanxcode646.github.io/portfolio-2026/)
-[![GitHub](https://img.shields.io/badge/GitHub-AryanXCode646-a855f7?style=for-the-badge&logo=github)](https://github.com/AryanXCode646)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0077b5?style=for-the-badge&logo=linkedin)](https://www.linkedin.com/in/aryan-saxena-0213363ab)
+Engineering portfolio for **Aryan Saxena** (B.Tech Computer Science & Engineering, 2023–2027), showcasing verified repositories in AI/ML, computer vision, reinforcement learning, quantum simulation, neuromorphic computing, and planetary imaging.
 
----
-
-## 🌐 Live Website URL
-👉 **[https://aryanxcode646.github.io/portfolio-2026/](https://aryanxcode646.github.io/portfolio-2026/)**
+Live URL: **[https://aryanxcode646.github.io/portfolio-2026/](https://aryanxcode646.github.io/portfolio-2026/)**
 
 ---
 
-## 🌟 Overview & Features
+## Features
 
-A high-performance **2026 Motion & Creative AI Portfolio** engineered with modern web standards, brutalist HUD glassmorphism aesthetics, and real-time interactive systems:
-
-- **Interactive 3D Holographic Geometry Canvas**: Rotating 3D wireframe mesh & neural particle matrix reacting to mouse cursor and scroll depth.
-- **Custom Magnetic Cursor Follower**: Smooth interactive cursor with hover state scaling.
-- **Kinetic Infinite Marquee Ribbon**: Dynamic continuous scrolling ticker for technical specializations.
-- **Interactive Skills Matrix**: Real-time live query search and category filtering across AI/ML, Full-Stack, Core CS, and Design.
-- **Featured Systems Showcase**:
-  - `01 / MONOPOLY AI` — Screen-Aware Windows Voice & Vision Assistant
-  - `02 / Predictive Deep Learning Pipeline` — PyTorch Neural Networks & ML
-  - `03 / Nexus Full-Stack Platform` — React, Node.js & MongoDB
-  - `04 / NeuroFlow Agentic RAG` — Multi-Agent LLM Reasoning Framework
-- **Interactive Terminal CLI (`AryanOS v2.6`)**: Live virtual terminal supporting `help`, `whoami`, `education`, `skills`, `projects`, `contact`, `github`, and `sudo hire`.
-- **Integrated Contact Hub**: Direct copy buttons for email (`aryansaxena407@gmail.com`) and phone (`+91 9219191966`).
+- **Verified Case Studies (`js/data.js`)**: Six real GitHub repositories (`Q-Plastic`, `ARL`, `ObjectDetectionTracking`, `NeuroChip AR`, `Samanvaya`, `DiseasePrediction`) with problem statements, engineering decisions, testing summaries, measured results, and known limitations.
+- **Deterministic Neural Forward-Pass Sandbox (`js/neural-sandbox.js`)**: Interactive 4→6→6→3 multilayer perceptron with fixed reproducible weights, exact weighted-sum computation, and selectable `ReLU`, `GELU`, `Sigmoid`, and `Tanh` activations (educational forward-pass demo, not a trained production model).
+- **Browser Intent Routing Simulator (`js/voice-emulator.js`)**: Client-side keyword intent router with `performance.now()` timing and optional Web Speech API (`window.speechSynthesis`) output.
+- **Portfolio CLI (`js/terminal.js`)**: Keyboard-accessible command-line interface grounded in `portfolioData`, built with safe DOM APIs (`createElement` / `textContent`).
+- **Local Portfolio FAQ Assistant (`js/ai-assistant.js`)**: Rule-based FAQ dialog grounded in `portfolioData` with safe Markdown-to-DOM rendering (`SecurityUtils.renderSafeMarkdownFragment`).
+- **Skills Matrix & Theme Switcher (`js/main.js`)**: Real-time skill search/filtering without fabricated skill percentages, plus 5 color themes (`dark`, `light`, `dracula`, `monokai`, `matrix`).
 
 ---
 
-## 📁 Repository Structure
+## Architecture & Directory Structure
+
+`js/data.js` acts as the single source of truth for personal info, education, experience, skills, and project case studies.
 
 ```text
-├── index.html                   # Main semantic entry point
-├── .nojekyll                    # Direct asset serving on GitHub Pages
-├── .github/
-│   └── workflows/
-│       └── deploy.yml           # Automated GitHub Pages CI/CD workflow
-├── css/
-│   └── style.css                # 2026 Motion Designer & HUD Glassmorphism styles
+portfolio-2026/
+├── .github/workflows/deploy.yml   # Quality gates + GitHub Pages deployment
+├── css/style.css                  # Responsive styles, themes, focus & reduced-motion rules
 ├── js/
-│   ├── data.js                  # Structured resume database
-│   ├── particles.js             # 3D Hologram & Particle Canvas Engine
-│   ├── terminal.js              # AryanOS Interactive Virtual Terminal CLI
-│   └── main.js                  # 3D Card Tilt, Magnetic Cursor, & Modals
-└── README.md                    # Project documentation
+│   ├── security.js                # HTML escaping, URL protocol validation, safe Markdown DOM renderer
+│   ├── data.js                    # Single source of truth (frozen via deepFreeze)
+│   ├── audio.js                   # Optional Web Audio API UI feedback
+│   ├── neural-sandbox.js          # Deterministic 4->6->6->3 MLP engine + Canvas 2D visualizer
+│   ├── voice-emulator.js          # Browser intent routing simulator
+│   ├── particles.js               # 3D wireframe backdrop (DPR-aware, visibility & reduced-motion safe)
+│   ├── terminal.js                # Safe DOM-based portfolio CLI
+│   ├── ai-assistant.js            # Local FAQ assistant dialog
+│   └── main.js                    # Controllers, accessible modal focus trap, navigation, contact form
+├── tests/
+│   ├── unit.test.js               # Node.js unit tests for security, data, math, routing, FAQ
+│   └── e2e.spec.js                # Playwright browser tests (functional, XSS DOM, axe-core, 320–1920px)
+├── index.html                     # Semantic HTML5 entry point + CSP + SEO metadata
+├── favicon.svg                    # SVG favicon
+├── robots.txt                     # Search crawler directives
+├── sitemap.xml                    # XML sitemap
+├── package.json                   # Linting, validation, and test scripts
+├── eslint.config.mjs              # ESLint configuration
+├── .htmlvalidate.json             # html-validate configuration
+└── playwright.config.js           # Playwright test runner configuration
 ```
 
 ---
 
-## 🚀 How to Run Locally
+## Running Locally
 
-```powershell
-# 1. Clone repository
+### Prerequisites
+- Node.js 20+ and npm
+- Python 3 (for local static file serving)
+
+### Linux / macOS
+```bash
 git clone https://github.com/AryanXCode646/portfolio-2026.git
-
-# 2. Navigate to directory
 cd portfolio-2026
-
-# 3. Start local web server
-python -m http.server 3000
+npm install
+python3 -m http.server 3000 --bind 127.0.0.1
 ```
-Then open `http://localhost:3000` in your web browser.
+
+### Windows (PowerShell)
+```powershell
+git clone https://github.com/AryanXCode646/portfolio-2026.git
+cd portfolio-2026
+npm install
+python -m http.server 3000 --bind 127.0.0.1
+```
+
+Open `http://127.0.0.1:3000` in your browser.
 
 ---
 
-## 👤 Author
-**Aryan Saxena**
-- **Degree**: B.Tech in Computer Science & Engineering (2023 - 2027)
-- **Institution**: Dr. A.P.J. Abdul Kalam Institute of Technology, Veer Madho Singh Bhandari UTU
+## Testing & Quality Checks
+
+```bash
+# HTML5 validation
+npm run validate:html
+
+# JavaScript linting (ESLint)
+npm run lint
+
+# Unit & mathematical verification tests (Node.js built-in test runner)
+npm run test:unit
+
+# End-to-end browser, XSS DOM, WCAG 2.2 AA (axe-core), and responsive tests
+npm run test:e2e
+
+# Lighthouse desktop & mobile performance/accessibility/SEO/best-practices audits (3 runs each)
+npm run audit:lighthouse:ci
+
+# Run the entire suite
+npm test
+```
+
+If Playwright browsers are not installed yet on a fresh machine, run:
+```bash
+npx playwright install chromium
+```
+
+---
+
+## Security, Accessibility & Performance
+
+- **Security & GitHub Pages Limitations**:
+  - `index.html` enforces a `<meta http-equiv="Content-Security-Policy">` with `script-src 'self'` (no `'unsafe-inline'` for scripts) and `object-src 'none'`.
+  - All untrusted/user inputs in the FAQ assistant, terminal CLI, and toast notifications are rendered via `textContent` or `SecurityUtils.renderSafeMarkdownFragment`, and external URLs are validated with `SecurityUtils.validateUrl`.
+  - GitHub Pages serves static files without configurable HTTP response headers; directives that require HTTP headers (`frame-ancestors`, `X-Content-Type-Options`, `Permissions-Policy`, `Strict-Transport-Security`) cannot be enforced via `<meta>` tags on GitHub Pages.
+  - **Cloudflare Pages Edge Headers (`_headers`, `wrangler.toml`)**: Repository-side configuration is included for Cloudflare Pages to deliver `Content-Security-Policy` (including `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and `Strict-Transport-Security` as real HTTP response headers. `wrangler.toml` targets `_site` (`pages_build_output_dir = "_site"`), generated cleanly by `npm run build`. External setup required: connect this repository in the Cloudflare Pages dashboard (build command: `npm run build`, output directory: `_site`) or deploy via `npm run build && npx wrangler pages deploy _site`.
+- **Accessibility**:
+  - Verified against WCAG 2.2 AA using `@axe-core/playwright` with zero critical or serious violations.
+  - Includes a skip-to-content link, `<main>` landmark, visible `:focus-visible` outlines, modal focus trapping with `Escape` close and focus restoration, `aria-expanded` mobile navigation state, `aria-live` status regions, and `@media (prefers-reduced-motion: reduce)`.
+- **Performance**:
+  - Canvas animations (`particles.js`, `neural-sandbox.js`) scale with `devicePixelRatio`, pause on `document.hidden`, and stop animation loops when `prefers-reduced-motion: reduce` is enabled.
+
+---
+
+## CI/CD & Deployment
+
+`.github/workflows/deploy.yml` runs on all pull requests and pushes to `main`:
+1. `quality` job runs `html-validate`, `eslint`, `node --test`, and `playwright test`, then packages only static runtime assets into `_site/`.
+2. `deploy` job runs **only** on `main` after `quality` succeeds, deploying `_site/` to GitHub Pages with least-privilege permissions.
+
+---
+
+## Contact
+
 - **Email**: [aryansaxena407@gmail.com](mailto:aryansaxena407@gmail.com)
-- **Phone**: +91 9219191966
+- **GitHub**: [https://github.com/AryanXCode646](https://github.com/AryanXCode646)
+- **LinkedIn**: [https://www.linkedin.com/in/aryan-saxena-0213363ab](https://www.linkedin.com/in/aryan-saxena-0213363ab)
 - **Location**: Rudrapur (U.S. Nagar), Uttarakhand, India

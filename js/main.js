@@ -1,750 +1,998 @@
 /**
- * 2026 Motion Designer Portfolio - Main Interactive Controller
- * Enhanced with Multi-Tab Project Modals, Code Inspector, Audio FX, and Security Guards.
+ * Main Portfolio Controller.
+ *
+ * Manages theme switching, skills filtering, verified project case studies,
+ * accessible modal focus management, navigation, and contact interactions.
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  initCustomCursor();
-  initTheme();
-  initTypingEffect();
-  initStats();
-  initSkills();
-  initProjects();
-  initEducationAndExperience();
-  initNavigation();
-  initContactForm();
-  initScrollAnimations();
-  init3DCardTilt();
-  initSecureContactBindings();
-});
+(function (global) {
+  'use strict';
 
-/* --------------------------------------------------
-   Custom Magnetic Cursor Follower
--------------------------------------------------- */
-function initCustomCursor() {
-  const dot = document.createElement('div');
-  dot.className = 'custom-cursor-dot';
-  const outline = document.createElement('div');
-  outline.className = 'custom-cursor-outline';
-  document.body.appendChild(dot);
-  document.body.appendChild(outline);
+  const THEMES = ['dark', 'light', 'dracula', 'monokai', 'matrix'];
+  const prefersReducedMotion = () =>
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let mouseX = window.innerWidth / 2;
-  let mouseY = window.innerHeight / 2;
-  let outlineX = mouseX;
-  let outlineY = mouseY;
+  let currentSkillCategory = 'all';
+  let skillSearchQuery = '';
+  let currentProjectFilter = 'all';
+  let lastFocusedBeforeModal = null;
+  let typingTimer = null;
 
-  window.addEventListener('mousemove', (e) => {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
-    dot.style.transform = `translate(${mouseX}px, ${mouseY}px)`;
+  document.addEventListener('DOMContentLoaded', () => {
+    loadFontsNonBlocking();
+    initCustomCursor();
+    initTheme();
+    initTypingEffect();
+    initStats();
+    initSkills();
+    initProjects();
+    initEducationAndExperience();
+    initNavigation();
+    initTerminalQuickChips();
+    initModalEvents();
+    initContactForm();
+    initScrollAnimations();
+    init3DCardTilt();
+    initSecureContactBindings();
   });
 
-  function renderCursor() {
-    outlineX += (mouseX - outlineX) * 0.18;
-    outlineY += (mouseY - outlineY) * 0.18;
-    outline.style.transform = `translate(${outlineX}px, ${outlineY}px)`;
-    requestAnimationFrame(renderCursor);
+  function loadFontsNonBlocking() {
+    if (typeof document === 'undefined' || !document.head) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=optional';
+    document.head.appendChild(link);
   }
-  renderCursor();
 
-  const hoverables = 'a, button, input, textarea, .skill-card, .project-card, .term-chip, .hud-panel, .ai-companion-trigger';
-  document.addEventListener('mouseover', (e) => {
-    if (e.target.closest(hoverables)) {
-      document.body.classList.add('hovering');
+  function escapeHtml(str) {
+    if (typeof global.SecurityUtils !== 'undefined' && global.SecurityUtils.escapeHtml) {
+      return global.SecurityUtils.escapeHtml(str);
     }
-  });
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#x27;');
+  }
 
-  document.addEventListener('mouseout', (e) => {
-    if (e.target.closest(hoverables)) {
-      document.body.classList.remove('hovering');
+  function safeUrl(url) {
+    if (typeof global.SecurityUtils !== 'undefined' && global.SecurityUtils.sanitizeUrl) {
+      return global.SecurityUtils.sanitizeUrl(url);
     }
-  });
-}
+    return '#';
+  }
 
-/* --------------------------------------------------
-   Theme Management (Multiple Pro Themes)
--------------------------------------------------- */
-const THEMES = ['dark', 'light', 'dracula', 'monokai', 'matrix'];
+  /* --------------------------------------------------
+     Custom Cursor (Desktop fine pointer, non-reduced-motion)
+  -------------------------------------------------- */
+  function initCustomCursor() {
+    const isCoarse =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(pointer: coarse)').matches;
+    if (isCoarse || prefersReducedMotion()) return;
 
-function initTheme() {
-  const themeToggleBtn = document.getElementById('theme-toggle-btn');
-  const savedTheme = localStorage.getItem('aryan_portfolio_theme') || 'dark';
+    const dot = document.createElement('div');
+    dot.className = 'custom-cursor-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const outline = document.createElement('div');
+    outline.className = 'custom-cursor-outline';
+    outline.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(dot);
+    document.body.appendChild(outline);
 
-  document.documentElement.setAttribute('data-theme', savedTheme);
-  updateThemeIcon(savedTheme);
+    let mouseX = window.innerWidth / 2;
+    let mouseY = window.innerHeight / 2;
+    let outlineX = mouseX;
+    let outlineY = mouseY;
+    let rafId = null;
 
-  if (themeToggleBtn) {
-    themeToggleBtn.addEventListener('click', () => {
-      window.toggleTheme();
+    window.addEventListener(
+      'mousemove',
+      (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        dot.style.transform = `translate(${mouseX}px, ${mouseY}px)`;
+      },
+      { passive: true }
+    );
+
+    function renderCursor() {
+      if (document.hidden || prefersReducedMotion()) {
+        rafId = null;
+        return;
+      }
+      outlineX += (mouseX - outlineX) * 0.18;
+      outlineY += (mouseY - outlineY) * 0.18;
+      outline.style.transform = `translate(${outlineX}px, ${outlineY}px)`;
+      rafId = requestAnimationFrame(renderCursor);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !rafId && !prefersReducedMotion()) {
+        rafId = requestAnimationFrame(renderCursor);
+      }
+    });
+
+    rafId = requestAnimationFrame(renderCursor);
+
+    const hoverables =
+      'a, button, input, textarea, select, .skill-card, .project-card, .term-chip, .hud-panel, .ai-companion-trigger';
+    document.addEventListener('mouseover', (e) => {
+      if (e.target.closest(hoverables)) {
+        document.body.classList.add('hovering');
+      }
+    });
+
+    document.addEventListener('mouseout', (e) => {
+      if (e.target.closest(hoverables)) {
+        document.body.classList.remove('hovering');
+      }
     });
   }
-}
 
-window.toggleTheme = function() {
-  const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-  let currentIndex = THEMES.indexOf(currentTheme);
-  if (currentIndex === -1) currentIndex = 0;
-  
-  const newTheme = THEMES[(currentIndex + 1) % THEMES.length];
-  
-  document.documentElement.setAttribute('data-theme', newTheme);
-  localStorage.setItem('aryan_portfolio_theme', newTheme);
-  updateThemeIcon(newTheme);
+  /* --------------------------------------------------
+     Theme Management
+  -------------------------------------------------- */
+  function initTheme() {
+    const themeToggleBtn = document.getElementById('theme-toggle-btn');
+    let savedTheme = 'dark';
+    try {
+      const stored = localStorage.getItem('aryan_portfolio_theme');
+      if (stored && THEMES.includes(stored)) savedTheme = stored;
+    } catch (_err) {
+      savedTheme = 'dark';
+    }
 
-  if (window.particleEngine) {
-    window.particleEngine.setTheme(newTheme);
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeIcon(savedTheme);
+
+    if (themeToggleBtn) {
+      themeToggleBtn.addEventListener('click', () => {
+        global.toggleTheme();
+      });
+    }
   }
-  if (window.soundFX) {
-    window.soundFX.playChime(600, 900);
-  }
-  showToast(`Theme changed to: ${newTheme.toUpperCase()}`);
-  return newTheme;
-};
 
-function updateThemeIcon(theme) {
-  const icon = document.getElementById('theme-icon');
-  if (!icon) return;
-  if (theme === 'light') {
-    icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
-  } else if (theme === 'matrix') {
-    icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>`;
-  } else if (theme === 'dracula') {
-    icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg>`;
-  } else if (theme === 'monokai') {
-    icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>`;
-  } else {
-    // dark theme (default moon)
-    icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
-  }
-}
+  global.toggleTheme = function toggleTheme() {
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+    let currentIndex = THEMES.indexOf(currentTheme);
+    if (currentIndex === -1) currentIndex = 0;
 
-/* --------------------------------------------------
-   Dynamic Typing Effect in Hero
--------------------------------------------------- */
-function initTypingEffect() {
-  const target = document.getElementById('typing-text');
-  if (!target) return;
+    const newTheme = THEMES[(currentIndex + 1) % THEMES.length];
+    document.documentElement.setAttribute('data-theme', newTheme);
+    try {
+      localStorage.setItem('aryan_portfolio_theme', newTheme);
+    } catch (_err) {
+      // Ignore storage errors in restricted browsing modes
+    }
+    updateThemeIcon(newTheme);
 
-  const words = [
-    "AI & Machine Learning Engineer",
-    "B.Tech CSE @ Dr. APJ Abdul Kalam Inst.",
-    "Creator of MONOPOLY Voice & Vision AI",
-    "PyTorch & Deep Learning Practitioner",
-    "Full-Stack React & Node.js Developer"
-  ];
+    if (global.particleEngine) global.particleEngine.setTheme(newTheme);
+    if (global.soundFX) global.soundFX.playChime(600, 900);
+    showToast(`Theme: ${newTheme.toUpperCase()}`);
+    return newTheme;
+  };
 
-  let wordIndex = 0;
-  let charIndex = 0;
-  let isDeleting = false;
-  let speed = 80;
+  function updateThemeIcon(theme) {
+    const icon = document.getElementById('theme-icon');
+    const btn = document.getElementById('theme-toggle-btn');
+    if (btn) btn.setAttribute('aria-label', `Switch theme (current: ${theme})`);
+    if (!icon) return;
 
-  function type() {
-    const currentWord = words[wordIndex];
-
-    if (isDeleting) {
-      target.textContent = currentWord.substring(0, charIndex - 1);
-      charIndex--;
-      speed = 40;
+    if (theme === 'light') {
+      icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
+    } else if (theme === 'matrix') {
+      icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>`;
+    } else if (theme === 'dracula') {
+      icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg>`;
+    } else if (theme === 'monokai') {
+      icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>`;
     } else {
-      target.textContent = currentWord.substring(0, charIndex + 1);
-      charIndex++;
-      speed = 80;
+      icon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+    }
+  }
+
+  /* --------------------------------------------------
+     Hero Subtitle Typing Effect (Respects Reduced Motion)
+  -------------------------------------------------- */
+  function initTypingEffect() {
+    const target = document.getElementById('typing-text');
+    if (!target) return;
+
+    const words = [
+      'AI/ML | Data Science | Computer Vision',
+      'Autonomous Systems & Reinforcement Learning',
+      'Scientific Computing & Open Source',
+      'B.Tech CSE Undergraduate @ UTU'
+    ];
+
+    if (prefersReducedMotion()) {
+      target.textContent = words[0];
+      return;
     }
 
-    if (!isDeleting && charIndex === currentWord.length) {
-      speed = 1800;
-      isDeleting = true;
-    } else if (isDeleting && charIndex === 0) {
-      isDeleting = false;
-      wordIndex = (wordIndex + 1) % words.length;
-      speed = 400;
+    let wordIndex = 0;
+    let charIndex = 0;
+    let isDeleting = false;
+
+    function type() {
+      const currentWord = words[wordIndex];
+      if (isDeleting) {
+        charIndex -= 1;
+        target.textContent = currentWord.substring(0, charIndex);
+      } else {
+        charIndex += 1;
+        target.textContent = currentWord.substring(0, charIndex);
+      }
+
+      let delay = isDeleting ? 35 : 70;
+      if (!isDeleting && charIndex === currentWord.length) {
+        delay = 1800;
+        isDeleting = true;
+      } else if (isDeleting && charIndex === 0) {
+        isDeleting = false;
+        wordIndex = (wordIndex + 1) % words.length;
+        delay = 350;
+      }
+
+      typingTimer = setTimeout(type, delay);
     }
 
-    setTimeout(type, speed);
+    type();
   }
 
-  type();
-}
+  /* --------------------------------------------------
+     Summary Stats Grid
+  -------------------------------------------------- */
+  function initStats() {
+    const statsContainer = document.getElementById('stats-grid');
+    if (!statsContainer || typeof portfolioData === 'undefined') return;
 
-/* --------------------------------------------------
-   Stats Grid
--------------------------------------------------- */
-function initStats() {
-  const statsContainer = document.getElementById('stats-grid');
-  if (!statsContainer) return;
+    statsContainer.innerHTML = portfolioData.personal.stats
+      .map(
+        (stat) => `
+      <div class="stat-card hud-panel reveal-on-scroll">
+        <div class="stat-value gradient-text">${escapeHtml(stat.value)}</div>
+        <div class="stat-label">${escapeHtml(stat.label)}</div>
+        <div class="stat-detail">${escapeHtml(stat.detail)}</div>
+      </div>
+    `
+      )
+      .join('');
+  }
 
-  statsContainer.innerHTML = portfolioData.personal.stats.map(stat => `
-    <div class="stat-card hud-panel reveal-on-scroll">
-      <div class="hud-corner-tl"></div><div class="hud-corner-tr"></div>
-      <div class="hud-corner-bl"></div><div class="hud-corner-br"></div>
-      <div class="stat-value gradient-text">${escapeHtml(stat.value)}</div>
-      <div class="stat-label">${escapeHtml(stat.label)}</div>
-    </div>
-  `).join('');
-}
+  /* --------------------------------------------------
+     Skills Matrix
+  -------------------------------------------------- */
+  function initSkills() {
+    renderSkillCategoryTabs();
+    renderSkills();
 
-/* --------------------------------------------------
-   Skills Hub Rendering & Real-Time Search
--------------------------------------------------- */
-let currentSkillCategory = 'all';
-let skillSearchQuery = '';
+    const searchInput = document.getElementById('skill-search-input');
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        skillSearchQuery = e.target.value.toLowerCase().trim();
+        renderSkills();
+      });
+    }
 
-function initSkills() {
-  renderSkillCategoryTabs();
-  renderSkills();
+    const grid = document.getElementById('skills-grid');
+    if (grid) {
+      grid.addEventListener('click', (e) => {
+        if (e.target.closest('#reset-skill-search-btn')) {
+          if (searchInput) searchInput.value = '';
+          skillSearchQuery = '';
+          currentSkillCategory = 'all';
+          renderSkillCategoryTabs();
+          renderSkills();
+        }
+      });
+    }
+  }
 
-  const searchInput = document.getElementById('skill-search-input');
-  if (searchInput) {
-    searchInput.addEventListener('input', (e) => {
-      skillSearchQuery = e.target.value.toLowerCase().trim();
-      renderSkills();
+  function renderSkillCategoryTabs() {
+    const container = document.getElementById('skill-category-tabs');
+    if (!container || typeof portfolioData === 'undefined') return;
+
+    container.innerHTML = portfolioData.skillCategories
+      .map(
+        (cat) => `
+      <button type="button" class="skill-tab-btn ${cat.id === currentSkillCategory ? 'active' : ''}" data-cat="${escapeHtml(cat.id)}" aria-pressed="${cat.id === currentSkillCategory}">
+        <span>${escapeHtml(cat.name)}</span>
+      </button>
+    `
+      )
+      .join('');
+
+    container.querySelectorAll('.skill-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        container.querySelectorAll('.skill-tab-btn').forEach((b) => {
+          b.classList.remove('active');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
+        currentSkillCategory = btn.getAttribute('data-cat') || 'all';
+        renderSkills();
+      });
     });
   }
-}
 
-function renderSkillCategoryTabs() {
-  const container = document.getElementById('skill-category-tabs');
-  if (!container) return;
+  function renderSkills() {
+    const grid = document.getElementById('skills-grid');
+    if (!grid || typeof portfolioData === 'undefined') return;
 
-  container.innerHTML = portfolioData.skillCategories.map(cat => `
-    <button class="skill-tab-btn ${cat.id === currentSkillCategory ? 'active' : ''}" data-cat="${escapeHtml(cat.id)}">
-      <span>${escapeHtml(cat.name)}</span>
-    </button>
-  `).join('');
+    let filtered = portfolioData.skills;
+    if (currentSkillCategory !== 'all') {
+      filtered = filtered.filter((s) => s.category === currentSkillCategory);
+    }
 
-  container.querySelectorAll('.skill-tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      container.querySelectorAll('.skill-tab-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentSkillCategory = btn.getAttribute('data-cat');
-      renderSkills();
-    });
-  });
-}
+    if (skillSearchQuery) {
+      filtered = filtered.filter(
+        (s) =>
+          s.name.toLowerCase().includes(skillSearchQuery) ||
+          s.description.toLowerCase().includes(skillSearchQuery) ||
+          s.tags.some((t) => t.toLowerCase().includes(skillSearchQuery))
+      );
+    }
 
-function renderSkills() {
-  const grid = document.getElementById('skills-grid');
-  if (!grid) return;
+    if (filtered.length === 0) {
+      grid.innerHTML = `
+        <div class="no-results-box hud-panel p-5 text-center" style="grid-column: 1 / -1;">
+          <p class="mono-tag">NO MATRIX ENTRY FOUND FOR "${escapeHtml(skillSearchQuery)}"</p>
+          <button type="button" id="reset-skill-search-btn" class="btn btn-sm btn-outline mt-3">Reset Skill Filter</button>
+        </div>
+      `;
+      return;
+    }
 
-  let filtered = portfolioData.skills;
+    grid.innerHTML = filtered
+      .map(
+        (skill) => `
+      <article class="skill-card hud-panel ${skill.highlight ? 'highlight-border' : ''}">
+        <div class="skill-top">
+          <div class="skill-icon-badge" aria-hidden="true">${escapeHtml(skill.icon)}</div>
+          <div class="skill-info">
+            <h3 class="skill-name">${escapeHtml(skill.name)}</h3>
+            <span class="skill-exp">${escapeHtml(skill.proficiency)}</span>
+          </div>
+          <span class="skill-tier-pill">${escapeHtml(skill.proficiency)}</span>
+        </div>
 
-  if (currentSkillCategory !== 'all') {
-    filtered = filtered.filter(s => s.category === currentSkillCategory);
+        <p class="skill-desc">${escapeHtml(skill.description)}</p>
+
+        <div class="skill-tags">
+          ${skill.tags.map((tag) => `<span class="tag-pill">${escapeHtml(tag)}</span>`).join('')}
+        </div>
+      </article>
+    `
+      )
+      .join('');
   }
 
-  if (skillSearchQuery) {
-    filtered = filtered.filter(s => 
-      s.name.toLowerCase().includes(skillSearchQuery) ||
-      s.description.toLowerCase().includes(skillSearchQuery) ||
-      s.tags.some(t => t.toLowerCase().includes(skillSearchQuery))
+  /* --------------------------------------------------
+     Featured Projects & Case Studies
+  -------------------------------------------------- */
+  function initProjects() {
+    const filterContainer = document.getElementById('project-filter-tabs');
+    if (filterContainer) {
+      filterContainer.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          filterContainer.querySelectorAll('.filter-btn').forEach((b) => {
+            b.classList.remove('active');
+            b.setAttribute('aria-pressed', 'false');
+          });
+          btn.classList.add('active');
+          btn.setAttribute('aria-pressed', 'true');
+          currentProjectFilter = btn.getAttribute('data-filter') || 'all';
+          renderProjects();
+        });
+      });
+    }
+
+    const grid = document.getElementById('projects-grid');
+    if (grid) {
+      grid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-open-project]');
+        if (btn) {
+          const projectId = btn.getAttribute('data-open-project');
+          if (projectId) global.openProjectModal(projectId, btn);
+        }
+      });
+    }
+
+    renderProjects();
+  }
+
+  function renderProjects() {
+    const container = document.getElementById('projects-grid');
+    if (!container || typeof portfolioData === 'undefined') return;
+
+    let filtered = portfolioData.projects;
+    if (currentProjectFilter !== 'all') {
+      filtered = filtered.filter(
+        (p) =>
+          p.category === currentProjectFilter ||
+          (currentProjectFilter === 'featured' && p.featured)
+      );
+    }
+
+    container.innerHTML = filtered
+      .map(
+        (p) => `
+      <article class="project-card hud-panel ${p.featured ? 'featured-project' : ''}" data-tilt>
+        <div class="project-meta-top">
+          <span class="project-num">${escapeHtml(p.num)} // ${escapeHtml(p.role)}</span>
+          <span class="badge ${p.featured ? 'badge-cyan' : 'badge-violet'}">${escapeHtml(p.badge)}</span>
+        </div>
+
+        <div class="project-header">
+          <div>
+            <h3 class="project-title">${escapeHtml(p.title)}</h3>
+            <p class="project-tagline">${escapeHtml(p.tagline)}</p>
+          </div>
+        </div>
+
+        <p class="project-desc">${escapeHtml(p.problem)}</p>
+
+        <div class="project-highlights">
+          <h4>Verified Highlights</h4>
+          <ul>
+            ${p.highlights.slice(0, 3).map((h) => `<li><span class="check-icon" aria-hidden="true">✓</span> ${escapeHtml(h)}</li>`).join('')}
+          </ul>
+        </div>
+
+        <div class="project-tech-stack">
+          ${p.tech.map((t) => `<span class="tech-pill">${escapeHtml(t)}</span>`).join('')}
+        </div>
+
+        <div class="project-actions">
+          <button type="button" class="btn btn-sm btn-primary" data-open-project="${escapeHtml(p.id)}">
+            Case Study [${escapeHtml(p.num)}]
+          </button>
+          <a href="${escapeHtml(safeUrl(p.github))}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">
+            GitHub Repo
+          </a>
+        </div>
+      </article>
+    `
+      )
+      .join('');
+
+    init3DCardTilt();
+  }
+
+  /* --------------------------------------------------
+     Accessible Project Modal (Focus Trap + Esc + Restore)
+  -------------------------------------------------- */
+  function initModalEvents() {
+    const modal = document.getElementById('project-modal');
+    const closeBtn = document.getElementById('modal-close-btn');
+    const modalBody = document.getElementById('modal-content-area');
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => global.closeProjectModal());
+    }
+
+    if (modal) {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          global.closeProjectModal();
+        }
+      });
+    }
+
+    if (modalBody) {
+      modalBody.addEventListener('click', (e) => {
+        const tabBtn = e.target.closest('.modal-tab-btn');
+        if (tabBtn) {
+          const targetId = tabBtn.getAttribute('data-tab-target');
+          if (targetId) global.switchModalTab(tabBtn, targetId);
+          return;
+        }
+        if (e.target.closest('[data-close-modal]')) {
+          global.closeProjectModal();
+        }
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (!modal || !modal.classList.contains('active')) return;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        global.closeProjectModal();
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        const focusable = Array.from(
+          modal.querySelectorAll(
+            'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+  }
+
+  global.openProjectModal = function openProjectModal(id, triggerEl) {
+    const p = portfolioData.projects.find((x) => x.id === id);
+    if (!p) return;
+
+    const modal = document.getElementById('project-modal');
+    const modalBody = document.getElementById('modal-content-area');
+    if (!modal || !modalBody) return;
+
+    lastFocusedBeforeModal = triggerEl || document.activeElement;
+    if (global.soundFX) global.soundFX.playModalOpen();
+
+    modalBody.innerHTML = `
+      <div class="modal-project-content">
+        <div class="modal-header-section">
+          <span class="mono-tag text-cyan">[ CASE STUDY ${escapeHtml(p.num)} // ${escapeHtml(p.year)} // ${escapeHtml(p.role)} ]</span>
+          <h2 id="modal-project-title" class="modal-project-heading">${escapeHtml(p.title)}</h2>
+          <p class="modal-tagline mono-tag text-muted">${escapeHtml(p.tagline)}</p>
+        </div>
+
+        <div class="modal-tabs-nav mt-4" role="tablist" aria-label="Case study sections">
+          <button type="button" role="tab" aria-selected="true" class="modal-tab-btn active" data-tab-target="tab-overview">01 // Case Study</button>
+          <button type="button" role="tab" aria-selected="false" class="modal-tab-btn" data-tab-target="tab-arch">02 // Architecture</button>
+          <button type="button" role="tab" aria-selected="false" class="modal-tab-btn" data-tab-target="tab-verify">03 // Testing &amp; Limits</button>
+        </div>
+
+        <div id="tab-overview" role="tabpanel" class="modal-tab-pane active">
+          <div class="modal-section mt-3">
+            <h3 class="mono-tag text-cyan">PROBLEM STATEMENT</h3>
+            <p class="text-sub">${escapeHtml(p.problem)}</p>
+          </div>
+          <div class="modal-section mt-3">
+            <h3 class="mono-tag text-cyan">TECHNICAL APPROACH</h3>
+            <p class="text-sub">${escapeHtml(p.approach)}</p>
+          </div>
+          <div class="modal-section mt-3">
+            <h3 class="mono-tag text-cyan">KEY ENGINEERING DECISIONS</h3>
+            <ul class="modal-list mt-2">
+              ${p.decisions.map((d) => `<li><span class="text-cyan" aria-hidden="true">✓</span> ${escapeHtml(d)}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="modal-section mt-3">
+            <h3 class="mono-tag text-cyan">MY CONTRIBUTION</h3>
+            <p class="text-sub">${escapeHtml(p.contribution)}</p>
+          </div>
+        </div>
+
+        <div id="tab-arch" role="tabpanel" class="modal-tab-pane">
+          <div class="modal-section mt-3">
+            <h3 class="mono-tag text-cyan">SYSTEM ARCHITECTURE &amp; DATAFLOW</h3>
+            <pre class="code-preview-block"><code>${escapeHtml(p.architecture)}</code></pre>
+          </div>
+          <div class="modal-section mt-3">
+            <h3 class="mono-tag text-cyan">TECHNOLOGY STACK</h3>
+            <div class="project-tech-stack mt-2">
+              ${p.tech.map((t) => `<span class="tech-pill">${escapeHtml(t)}</span>`).join('')}
+            </div>
+          </div>
+          <div class="modal-section mt-3">
+            <h3 class="mono-tag text-cyan">KEY CHALLENGES</h3>
+            <p class="text-sub">${escapeHtml(p.challenges)}</p>
+          </div>
+        </div>
+
+        <div id="tab-verify" role="tabpanel" class="modal-tab-pane">
+          <div class="modal-section mt-3">
+            <h3 class="mono-tag text-cyan">TESTING &amp; VERIFICATION</h3>
+            <p class="text-sub">${escapeHtml(p.testing)}</p>
+          </div>
+          <div class="modal-section mt-3">
+            <h3 class="mono-tag text-cyan">MEASURED RESULTS</h3>
+            <p class="text-sub">${escapeHtml(p.measuredResults)}</p>
+          </div>
+          <div class="modal-section mt-3">
+            <h3 class="mono-tag text-cyan">KNOWN LIMITATIONS</h3>
+            <p class="text-sub">${escapeHtml(p.limitations)}</p>
+          </div>
+          <div class="modal-section mt-3">
+            <h3 class="mono-tag text-cyan">REFERENCE COMMAND / SNIPPET</h3>
+            <pre class="code-preview-block"><code>${escapeHtml(p.codeSnippet)}</code></pre>
+          </div>
+        </div>
+
+        <div class="modal-actions mt-4 d-flex gap-3">
+          <a href="${escapeHtml(safeUrl(p.github))}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+            View Repository on GitHub
+          </a>
+          <button type="button" class="btn btn-outline" data-close-modal="true">Close</button>
+        </div>
+      </div>
+    `;
+
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+
+    const closeBtn = document.getElementById('modal-close-btn');
+    if (closeBtn) closeBtn.focus();
+  };
+
+  global.switchModalTab = function switchModalTab(btn, targetPaneId) {
+    const container = btn.closest('.modal-project-content');
+    if (!container) return;
+
+    container.querySelectorAll('.modal-tab-btn').forEach((b) => {
+      b.classList.remove('active');
+      b.setAttribute('aria-selected', 'false');
+    });
+    btn.classList.add('active');
+    btn.setAttribute('aria-selected', 'true');
+
+    container.querySelectorAll('.modal-tab-pane').forEach((pane) => pane.classList.remove('active'));
+    const target = container.querySelector(`#${targetPaneId}`);
+    if (target) target.classList.add('active');
+
+    if (global.soundFX) global.soundFX.playClick();
+  };
+
+  global.closeProjectModal = function closeProjectModal() {
+    const modal = document.getElementById('project-modal');
+    if (modal) {
+      modal.classList.remove('active');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+      lastFocusedBeforeModal.focus();
+      lastFocusedBeforeModal = null;
+    }
+  };
+
+  /* --------------------------------------------------
+     Education & Experience Timeline
+  -------------------------------------------------- */
+  function initEducationAndExperience() {
+    const eduContainer = document.getElementById('education-timeline');
+    if (eduContainer && portfolioData.education) {
+      eduContainer.innerHTML = portfolioData.education
+        .map(
+          (ed) => `
+        <article class="timeline-item reveal-on-scroll">
+          <div class="timeline-dot" aria-hidden="true"></div>
+          <div class="timeline-content hud-panel">
+            <div class="timeline-header">
+              <div>
+                <h4 class="timeline-role">${escapeHtml(ed.degree)}</h4>
+                <h5 class="timeline-org">${escapeHtml(ed.institution)}</h5>
+                <div class="mono-tag text-dim">${escapeHtml(ed.university)}</div>
+              </div>
+              <span class="timeline-period">${escapeHtml(ed.period)}</span>
+            </div>
+            <p class="timeline-desc">${escapeHtml(ed.details)}</p>
+            <span class="badge badge-lime">${escapeHtml(ed.status)}</span>
+          </div>
+        </article>
+      `
+        )
+        .join('');
+    }
+
+    const expContainer = document.getElementById('experience-timeline');
+    if (expContainer && portfolioData.experience) {
+      expContainer.innerHTML = portfolioData.experience
+        .map(
+          (exp) => `
+        <article class="timeline-item reveal-on-scroll">
+          <div class="timeline-dot" aria-hidden="true"></div>
+          <div class="timeline-content hud-panel">
+            <div class="timeline-header">
+              <div>
+                <h4 class="timeline-role">${escapeHtml(exp.role)}</h4>
+                <h5 class="timeline-org">${escapeHtml(exp.organization)}</h5>
+              </div>
+              <span class="timeline-period">${escapeHtml(exp.period)}</span>
+            </div>
+            <p class="timeline-desc">${escapeHtml(exp.description)}</p>
+            <ul class="timeline-points">
+              ${exp.points.map((pt) => `<li>${escapeHtml(pt)}</li>`).join('')}
+            </ul>
+          </div>
+        </article>
+      `
+        )
+        .join('');
+    }
+  }
+
+  /* --------------------------------------------------
+     3D Card Tilt (Disabled under reduced-motion & coarse touch)
+  -------------------------------------------------- */
+  function init3DCardTilt() {
+    const isCoarse =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(pointer: coarse)').matches;
+    if (isCoarse || prefersReducedMotion()) return;
+
+    document.querySelectorAll('[data-tilt]').forEach((card) => {
+      if (card.dataset.tiltBound === 'true') return;
+      card.dataset.tiltBound = 'true';
+
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+        const rotateX = ((y - centerY) / centerY) * -4;
+        const rotateY = ((x - centerX) / centerX) * 4;
+        card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-3px)`;
+      });
+
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = '';
+      });
+    });
+  }
+
+  /* --------------------------------------------------
+     Navigation, Mobile Drawer & Scroll Spy
+  -------------------------------------------------- */
+  function initNavigation() {
+    const mobileToggle = document.getElementById('mobile-menu-btn');
+    const navLinks = document.getElementById('nav-links');
+
+    if (mobileToggle && navLinks) {
+      mobileToggle.addEventListener('click', () => {
+        const isOpen = navLinks.classList.toggle('mobile-open');
+        mobileToggle.setAttribute('aria-expanded', String(isOpen));
+      });
+
+      navLinks.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+          navLinks.classList.remove('mobile-open');
+          mobileToggle.setAttribute('aria-expanded', 'false');
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && navLinks.classList.contains('mobile-open')) {
+          navLinks.classList.remove('mobile-open');
+          mobileToggle.setAttribute('aria-expanded', 'false');
+          mobileToggle.focus();
+        }
+      });
+    }
+
+    const progressBar = document.getElementById('scroll-progress-bar');
+    const sections = document.querySelectorAll('section[id]');
+    let scrollTicking = false;
+
+    const updateScroll = () => {
+      scrollTicking = false;
+      const scrollY = window.pageYOffset;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (progressBar && docHeight > 0) {
+        progressBar.style.width = `${(scrollY / docHeight) * 100}%`;
+      }
+
+      sections.forEach((current) => {
+        const sectionHeight = current.offsetHeight;
+        const sectionTop = current.offsetTop - 140;
+        const sectionId = current.getAttribute('id');
+        const navLink = document.querySelector(`.nav-links a[href*="${sectionId}"]`);
+        if (!navLink) return;
+
+        if (scrollY > sectionTop && scrollY <= sectionTop + sectionHeight) {
+          navLink.classList.add('active');
+        } else {
+          navLink.classList.remove('active');
+        }
+      });
+    };
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!scrollTicking) {
+          scrollTicking = true;
+          requestAnimationFrame(updateScroll);
+        }
+      },
+      { passive: true }
     );
   }
 
-  if (filtered.length === 0) {
-    grid.innerHTML = `
-      <div class="no-results-box hud-panel p-5 text-center" style="grid-column: 1 / -1;">
-        <p class="mono-tag">NO MATRIX ENTRY FOUND FOR "${escapeHtml(skillSearchQuery)}"</p>
-        <button class="btn btn-sm btn-outline mt-3" onclick="document.getElementById('skill-search-input').value=''; skillSearchQuery=''; renderSkills();">Reset Matrix Search</button>
-      </div>
-    `;
-    return;
-  }
-
-  grid.innerHTML = filtered.map(skill => `
-    <div class="skill-card hud-panel ${skill.highlight ? 'highlight-border' : ''}">
-      <div class="hud-corner-tl"></div><div class="hud-corner-tr"></div>
-      <div class="hud-corner-bl"></div><div class="hud-corner-br"></div>
-
-      <div class="skill-top">
-        <div class="skill-icon-badge">${skill.icon}</div>
-        <div class="skill-info">
-          <h4 class="skill-name">${escapeHtml(skill.name)}</h4>
-          <span class="skill-exp">${escapeHtml(skill.experience)}</span>
-        </div>
-        <span class="skill-percentage">${skill.level}%</span>
-      </div>
-
-      <div class="skill-progress-bar">
-        <div class="skill-progress-fill" style="width: ${skill.level}%;"></div>
-      </div>
-
-      <p class="skill-desc">${escapeHtml(skill.description)}</p>
-
-      <div class="skill-tags">
-        ${skill.tags.map(tag => `<span class="tag-pill">${escapeHtml(tag)}</span>`).join('')}
-      </div>
-    </div>
-  `).join('');
-}
-
-/* --------------------------------------------------
-   Featured Projects Showcase
--------------------------------------------------- */
-let currentProjectFilter = 'all';
-
-function initProjects() {
-  const filterContainer = document.getElementById('project-filter-tabs');
-  if (filterContainer) {
-    filterContainer.querySelectorAll('.filter-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        filterContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentProjectFilter = btn.getAttribute('data-filter');
-        renderProjects();
+  function initTerminalQuickChips() {
+    document.querySelectorAll('.term-chip[data-cmd]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const cmd = chip.getAttribute('data-cmd');
+        if (cmd && global.terminalInstance) {
+          global.terminalInstance.runCommand(cmd);
+        }
       });
     });
   }
 
-  renderProjects();
-}
+  /* --------------------------------------------------
+     Contact Bindings, Clipboard & Form
+  -------------------------------------------------- */
+  function initSecureContactBindings() {
+    if (typeof portfolioData === 'undefined') return;
+    const emailVal = portfolioData.personal.email;
+    const phoneVal = portfolioData.personal.phone;
 
-function renderProjects() {
-  const container = document.getElementById('projects-grid');
-  if (!container) return;
-
-  let filtered = portfolioData.projects;
-  if (currentProjectFilter !== 'all') {
-    filtered = filtered.filter(p => p.category === currentProjectFilter || (currentProjectFilter === 'featured' && p.featured));
-  }
-
-  container.innerHTML = filtered.map(p => `
-    <div class="project-card hud-panel ${p.featured ? 'featured-project' : ''}" data-tilt>
-      <div class="hud-corner-tl"></div><div class="hud-corner-tr"></div>
-      <div class="hud-corner-bl"></div><div class="hud-corner-br"></div>
-
-      <div class="project-meta-top">
-        <span class="project-num">${escapeHtml(p.num)}</span>
-        <span class="badge ${p.featured ? 'badge-cyan' : 'badge-violet'}">${escapeHtml(p.badge)}</span>
-      </div>
-
-      <div class="project-header">
-        <span class="project-icon">${p.icon}</span>
-        <div>
-          <h3 class="project-title">${escapeHtml(p.title)}</h3>
-          <p class="project-tagline">${escapeHtml(p.tagline)}</p>
-        </div>
-      </div>
-
-      <p class="project-desc">${escapeHtml(p.description)}</p>
-
-      <div class="project-highlights">
-        <h5>Key Capabilities:</h5>
-        <ul>
-          ${p.highlights.slice(0, 3).map(h => `<li><span class="check-icon">✓</span> ${escapeHtml(h)}</li>`).join('')}
-        </ul>
-      </div>
-
-      <div class="project-tech-stack">
-        ${p.tech.map(t => `<span class="tech-pill">${escapeHtml(t)}</span>`).join('')}
-      </div>
-
-      <div class="project-actions">
-        <button class="btn btn-sm btn-primary" onclick="openProjectModal('${escapeHtml(p.id)}')">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-          Deep Dive [0${escapeHtml(p.num)}]
-        </button>
-        <a href="${escapeHtml(p.github)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
-          Repository
-        </a>
-      </div>
-    </div>
-  `).join('');
-
-  init3DCardTilt();
-}
-
-/* --------------------------------------------------
-   Multi-Tab Interactive Project Modal
--------------------------------------------------- */
-window.openProjectModal = function(id) {
-  const p = portfolioData.projects.find(x => x.id === id);
-  if (!p) return;
-
-  const modal = document.getElementById('project-modal');
-  const modalBody = document.getElementById('modal-content-area');
-  if (!modal || !modalBody) return;
-
-  if (window.soundFX) window.soundFX.playModalOpen();
-
-  modalBody.innerHTML = `
-    <div class="modal-project-content">
-      <div class="modal-header-section d-flex align-items-center gap-3">
-        <div class="modal-icon-badge fs-2">${p.icon}</div>
-        <div>
-          <span class="mono-tag text-cyan">[ SYSTEM SPEC 0${escapeHtml(p.num)} // ${escapeHtml(p.year)} ]</span>
-          <h2 class="text-uppercase mb-1">${escapeHtml(p.title)}</h2>
-          <p class="modal-tagline mono-tag text-muted">${escapeHtml(p.tagline)}</p>
-        </div>
-      </div>
-
-      <!-- Multi-Tab Switcher -->
-      <div class="modal-tabs-nav mt-4">
-        <button class="modal-tab-btn active" onclick="switchModalTab(this, 'tab-overview')">01 // Overview</button>
-        <button class="modal-tab-btn" onclick="switchModalTab(this, 'tab-arch')">02 // Architecture</button>
-        <button class="modal-tab-btn" onclick="switchModalTab(this, 'tab-code')">03 // Source Code</button>
-        <button class="modal-tab-btn" onclick="switchModalTab(this, 'tab-metrics')">04 // Telemetry</button>
-      </div>
-
-      <!-- Tab 1: Overview -->
-      <div id="tab-overview" class="modal-tab-pane active">
-        <div class="modal-section mt-3">
-          <h4 class="mono-tag text-cyan">SYSTEM OVERVIEW</h4>
-          <p class="text-sub">${escapeHtml(p.description)}</p>
-        </div>
-
-        <div class="modal-section mt-3">
-          <h4 class="mono-tag text-cyan">KEY CAPABILITIES &amp; HIGHLIGHTS</h4>
-          <ul class="modal-list mt-2">
-            ${p.highlights.map(h => `<li><span class="text-cyan">✔</span> ${escapeHtml(h)}</li>`).join('')}
-          </ul>
-        </div>
-
-        <div class="modal-section mt-3">
-          <h4 class="mono-tag text-cyan">TECHNOLOGY STACK</h4>
-          <div class="project-tech-stack mt-2">
-            ${p.tech.map(t => `<span class="tech-pill">${escapeHtml(t)}</span>`).join('')}
-          </div>
-        </div>
-      </div>
-
-      <!-- Tab 2: Architecture -->
-      <div id="tab-arch" class="modal-tab-pane">
-        <div class="modal-section mt-3">
-          <h4 class="mono-tag text-cyan">SYSTEM PIPELINE &amp; DATAFLOW</h4>
-          <pre class="code-preview-block"><code>${escapeHtml(p.architecture || 'Architecture Diagram Loaded in Memory')}</code></pre>
-        </div>
-      </div>
-
-      <!-- Tab 3: Source Code Snippet -->
-      <div id="tab-code" class="modal-tab-pane">
-        <div class="modal-section mt-3">
-          <h4 class="mono-tag text-cyan">CORE IMPLEMENTATION SNIPPET</h4>
-          <pre class="code-preview-block"><code>${escapeHtml(p.codeSnippet || '# Production Code Maintained on GitHub')}</code></pre>
-        </div>
-      </div>
-
-      <!-- Tab 4: Metrics -->
-      <div id="tab-metrics" class="modal-tab-pane">
-        <div class="modal-section mt-3">
-          <h4 class="mono-tag text-cyan">BENCHMARKS &amp; TELEMETRY</h4>
-          <div class="telemetry-grid mt-2">
-            ${p.metrics ? Object.entries(p.metrics).map(([k, v]) => `
-              <div class="telemetry-card">
-                <span class="telemetry-key">${escapeHtml(k.toUpperCase())}</span>
-                <span class="telemetry-val">${escapeHtml(v)}</span>
-              </div>
-            `).join('') : '<p class="text-sub">Telemetry Metrics Online</p>'}
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-actions mt-4 d-flex gap-3">
-        <a href="${escapeHtml(p.github)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
-          View Source on GitHub
-        </a>
-        <button class="btn btn-outline" onclick="closeProjectModal()">Close Specification</button>
-      </div>
-    </div>
-  `;
-
-  modal.classList.add('active');
-  document.body.style.overflow = 'hidden';
-};
-
-window.switchModalTab = function(btn, targetPaneId) {
-  const container = btn.closest('.modal-project-content');
-  if (!container) return;
-
-  container.querySelectorAll('.modal-tab-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-
-  container.querySelectorAll('.modal-tab-pane').forEach(p => p.classList.remove('active'));
-  const target = container.querySelector('#' + targetPaneId);
-  if (target) target.classList.add('active');
-
-  if (window.soundFX) window.soundFX.playClick();
-};
-
-window.closeProjectModal = function() {
-  const modal = document.getElementById('project-modal');
-  if (modal) {
-    modal.classList.remove('active');
-    document.body.style.overflow = 'auto';
-  }
-};
-
-/* --------------------------------------------------
-   Education & Experience Timeline
--------------------------------------------------- */
-function initEducationAndExperience() {
-  const eduContainer = document.getElementById('education-timeline');
-  if (eduContainer && portfolioData.education) {
-    eduContainer.innerHTML = portfolioData.education.map(ed => `
-      <div class="timeline-item reveal-on-scroll">
-        <div class="timeline-dot"></div>
-        <div class="timeline-content hud-panel">
-          <div class="hud-corner-tl"></div><div class="hud-corner-tr"></div>
-          <div class="hud-corner-bl"></div><div class="hud-corner-br"></div>
-          <div class="timeline-header">
-            <div>
-              <h4 class="timeline-role">${escapeHtml(ed.degree)}</h4>
-              <h5 class="timeline-org">${escapeHtml(ed.institution)}</h5>
-              <div class="mono-tag text-dim">${escapeHtml(ed.university)}</div>
-            </div>
-            <span class="timeline-period">${escapeHtml(ed.period)}</span>
-          </div>
-          <p class="timeline-desc">${escapeHtml(ed.details)}</p>
-          <span class="badge badge-lime">${escapeHtml(ed.status)}</span>
-        </div>
-      </div>
-    `).join('');
-  }
-
-  const expContainer = document.getElementById('experience-timeline');
-  if (expContainer && portfolioData.experience) {
-    expContainer.innerHTML = portfolioData.experience.map(exp => `
-      <div class="timeline-item reveal-on-scroll">
-        <div class="timeline-dot"></div>
-        <div class="timeline-content hud-panel">
-          <div class="hud-corner-tl"></div><div class="hud-corner-tr"></div>
-          <div class="hud-corner-bl"></div><div class="hud-corner-br"></div>
-          <div class="timeline-header">
-            <div>
-              <h4 class="timeline-role">${escapeHtml(exp.role)}</h4>
-              <h5 class="timeline-org">${escapeHtml(exp.organization)}</h5>
-            </div>
-            <span class="timeline-period">${escapeHtml(exp.period)}</span>
-          </div>
-          <p class="timeline-desc">${escapeHtml(exp.description)}</p>
-          <ul class="timeline-points">
-            ${exp.points.map(pt => `<li>${escapeHtml(pt)}</li>`).join('')}
-          </ul>
-        </div>
-      </div>
-    `).join('');
-  }
-}
-
-/* --------------------------------------------------
-   3D Card Tilt Interaction
--------------------------------------------------- */
-function init3DCardTilt() {
-  const tiltCards = document.querySelectorAll('[data-tilt]');
-  tiltCards.forEach(card => {
-    card.addEventListener('mousemove', (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
-
-      const rotateX = ((y - centerY) / centerY) * -7;
-      const rotateY = ((x - centerX) / centerX) * 7;
-
-      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
-    });
-
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px)';
-    });
-  });
-}
-
-/* --------------------------------------------------
-   Navigation & Scroll Spy
--------------------------------------------------- */
-function initNavigation() {
-  const mobileToggle = document.getElementById('mobile-menu-btn');
-  const navLinks = document.getElementById('nav-links');
-
-  if (mobileToggle && navLinks) {
-    mobileToggle.addEventListener('click', () => {
-      navLinks.classList.toggle('mobile-open');
-    });
-
-    navLinks.querySelectorAll('a').forEach(link => {
-      link.addEventListener('click', () => {
-        navLinks.classList.remove('mobile-open');
-      });
-    });
-  }
-
-  const progressBar = document.getElementById('scroll-progress-bar');
-  const sections = document.querySelectorAll('section[id]');
-
-  window.addEventListener('scroll', () => {
-    const scrollY = window.pageYOffset;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    if (progressBar && docHeight > 0) {
-      progressBar.style.width = (scrollY / docHeight * 100) + '%';
-    }
-
-    sections.forEach(current => {
-      const sectionHeight = current.offsetHeight;
-      const sectionTop = current.offsetTop - 140;
-      const sectionId = current.getAttribute('id');
-      const navLink = document.querySelector(`.nav-links a[href*=${sectionId}]`);
-
-      if (scrollY > sectionTop && scrollY <= sectionTop + sectionHeight) {
-        navLink?.classList.add('active');
-      } else {
-        navLink?.classList.remove('active');
+    document.querySelectorAll('.secure-email-target').forEach((el) => {
+      const span = el.querySelector('.contact-text') || el;
+      span.textContent = emailVal;
+      if (el.tagName === 'A') {
+        el.setAttribute('href', `mailto:${emailVal}`);
       }
     });
-  });
-}
 
-/* --------------------------------------------------
-   Secure Contact Binding & Obfuscation
--------------------------------------------------- */
-function initSecureContactBindings() {
-  const emailVal = SecurityShield.getEmail();
-  const phoneVal = SecurityShield.getPhone();
+    document.querySelectorAll('.secure-phone-target').forEach((el) => {
+      el.textContent = phoneVal;
+    });
+  }
 
-  const emailTargets = document.querySelectorAll('.secure-email-target');
-  emailTargets.forEach(el => {
-    el.textContent = emailVal;
-    if (el.tagName === 'A') {
-      el.setAttribute('href', `mailto:${emailVal}`);
+  function copyTextToClipboard(text, successMsg) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard
+        .writeText(text)
+        .then(() => showToast(successMsg, 'success'))
+        .catch(() => fallbackCopy(text, successMsg));
+    } else {
+      fallbackCopy(text, successMsg);
     }
-  });
+  }
 
-  const phoneTargets = document.querySelectorAll('.secure-phone-target');
-  phoneTargets.forEach(el => {
-    el.textContent = phoneVal;
-  });
-}
+  function fallbackCopy(text, successMsg) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'absolute';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast(successMsg, 'success');
+    } catch (_err) {
+      showToast('Unable to copy automatically. Please copy manually.', 'error');
+    }
+  }
 
-/* --------------------------------------------------
-   Contact Form & Anti-Spam Honeypot Protection
--------------------------------------------------- */
-let lastSubmitTime = 0;
+  function initContactForm() {
+    const throttle =
+      typeof global.SecurityUtils !== 'undefined' && global.SecurityUtils.createRateLimiter
+        ? global.SecurityUtils.createRateLimiter(3, 15000)
+        : () => true;
 
-function initContactForm() {
-  const form = document.getElementById('contact-form');
-  if (form) {
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
+    const form = document.getElementById('contact-form');
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
 
-      const honeypot = document.getElementById('form-honeypot');
-      if (honeypot && honeypot.value.trim() !== '') {
-        console.warn('Bot submission trapped by honeypot.');
-        showToast('Message received.', 'info');
+        const honeypot = document.getElementById('form-honeypot');
+        if (honeypot && honeypot.value.trim() !== '') {
+          form.reset();
+          return;
+        }
+
+        if (!throttle()) {
+          showToast('Please wait a moment before submitting again.', 'error');
+          return;
+        }
+
+        const name = document.getElementById('contact-name').value.trim();
+        const email = document.getElementById('contact-email').value.trim();
+        const message = document.getElementById('contact-message').value.trim();
+
+        if (!name || !email || !message) {
+          showToast('Please fill out all contact fields.', 'error');
+          return;
+        }
+
+        const emailAddress = portfolioData.personal.email;
+        const subject = encodeURIComponent(`Portfolio Inquiry: ${name}`);
+        const body = encodeURIComponent(`Hi Aryan,\n\n${message}\n\nFrom: ${name} (${email})`);
+        window.open(`mailto:${emailAddress}?subject=${subject}&body=${body}`, '_blank', 'noopener,noreferrer');
+
+        showToast('Opening your email client...', 'success');
         form.reset();
-        return;
-      }
-
-      const now = Date.now();
-      if (now - lastSubmitTime < 5000) {
-        showToast('Please wait a moment before sending another message.', 'error');
-        return;
-      }
-      lastSubmitTime = now;
-
-      const name = document.getElementById('contact-name').value.trim();
-      const email = document.getElementById('contact-email').value.trim();
-      const message = document.getElementById('contact-message').value.trim();
-
-      if (!name || !email || !message) {
-        showToast('Please fill out all contact fields.', 'error');
-        return;
-      }
-
-      const emailAddress = SecurityShield.getEmail();
-      const subject = encodeURIComponent(`Portfolio Commission / Inquiry: ${name}`);
-      const body = encodeURIComponent(`Hi Aryan,\n\n${message}\n\nFrom: ${name} (${email})`);
-      window.open(`mailto:${emailAddress}?subject=${subject}&body=${body}`, '_blank');
-
-      showToast('Opening secure email client...', 'success');
-      form.reset();
-    });
-  }
-
-  const copyEmailBtn = document.getElementById('copy-email-btn');
-  if (copyEmailBtn) {
-    copyEmailBtn.addEventListener('click', () => {
-      navigator.clipboard.writeText(SecurityShield.getEmail()).then(() => {
-        showToast('Email address copied securely!', 'success');
       });
-    });
-  }
+    }
 
-  const copyPhoneBtn = document.getElementById('copy-phone-btn');
-  if (copyPhoneBtn) {
-    copyPhoneBtn.addEventListener('click', () => {
-      navigator.clipboard.writeText(SecurityShield.getPhone()).then(() => {
-        showToast('Phone number copied securely!', 'success');
+    const copyEmailBtn = document.getElementById('copy-email-btn');
+    if (copyEmailBtn) {
+      copyEmailBtn.addEventListener('click', () => {
+        copyTextToClipboard(portfolioData.personal.email, 'Email address copied.');
       });
-    });
+    }
+
+    const copyPhoneBtn = document.getElementById('copy-phone-btn');
+    if (copyPhoneBtn) {
+      copyPhoneBtn.addEventListener('click', () => {
+        copyTextToClipboard(portfolioData.personal.phone, 'Phone number copied.');
+      });
+    }
   }
-}
 
-/* --------------------------------------------------
-   Scroll Reveal Animations
--------------------------------------------------- */
-function initScrollAnimations() {
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-      }
-    });
-  }, { threshold: 0.1 });
+  /* --------------------------------------------------
+     Scroll Reveal Animations
+  -------------------------------------------------- */
+  function initScrollAnimations() {
+    const els = document.querySelectorAll('.reveal-on-scroll');
+    if (prefersReducedMotion() || typeof IntersectionObserver === 'undefined') {
+      els.forEach((el) => el.classList.add('visible'));
+      return;
+    }
 
-  document.querySelectorAll('.reveal-on-scroll').forEach(el => {
-    observer.observe(el);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08 }
+    );
+
+    els.forEach((el) => observer.observe(el));
+  }
+
+  /* --------------------------------------------------
+     Toast Notification System (XSS-Safe, Accessible)
+  -------------------------------------------------- */
+  function showToast(message, type = 'info') {
+    let toastContainer = document.getElementById('toast-container');
+    if (!toastContainer) {
+      toastContainer = document.createElement('div');
+      toastContainer.id = 'toast-container';
+      toastContainer.className = 'toast-container';
+      toastContainer.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toastContainer);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = `toast-message toast-${type}`;
+
+    const dot = document.createElement('span');
+    dot.className = 'toast-dot';
+    dot.setAttribute('aria-hidden', 'true');
+
+    const textNode = document.createElement('span');
+    textNode.textContent = String(message);
+
+    toast.appendChild(dot);
+    toast.appendChild(textNode);
+    toastContainer.appendChild(toast);
+
+    setTimeout(() => toast.classList.add('show'), 10);
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 300);
+    }, 3200);
+  }
+
+  global.showToast = showToast;
+  global.addEventListener('beforeunload', () => {
+    if (typingTimer) clearTimeout(typingTimer);
   });
-}
-
-/* --------------------------------------------------
-   Toast Notification System (XSS-Safe)
--------------------------------------------------- */
-function showToast(message, type = 'info') {
-  let toastContainer = document.getElementById('toast-container');
-  if (!toastContainer) {
-    toastContainer = document.createElement('div');
-    toastContainer.id = 'toast-container';
-    toastContainer.className = 'toast-container';
-    document.body.appendChild(toastContainer);
-  }
-
-  const toast = document.createElement('div');
-  toast.className = `toast-message toast-${type}`;
-
-  const dot = document.createElement('span');
-  dot.className = 'toast-dot';
-
-  const textNode = document.createElement('span');
-  textNode.textContent = message;
-
-  toast.appendChild(dot);
-  toast.appendChild(textNode);
-  toastContainer.appendChild(toast);
-
-  setTimeout(() => {
-    toast.classList.add('show');
-  }, 10);
-
-  setTimeout(() => {
-    toast.classList.remove('show');
-    setTimeout(() => toast.remove(), 300);
-  }, 3500);
-}
-
-function escapeHtml(str) {
-  if (typeof SecurityGuard !== 'undefined' && SecurityGuard.sanitize) {
-    return SecurityGuard.sanitize(str);
-  }
-  if (typeof str !== 'string') return String(str);
-  return str.replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
-}
-
-
-
+})(typeof window !== 'undefined' ? window : globalThis);
