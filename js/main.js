@@ -21,6 +21,7 @@
   let typingTimer = null;
 
   document.addEventListener('DOMContentLoaded', () => {
+    loadFontsNonBlocking();
     initCustomCursor();
     initTheme();
     initTypingEffect();
@@ -36,6 +37,14 @@
     init3DCardTilt();
     initSecureContactBindings();
   });
+
+  function loadFontsNonBlocking() {
+    if (typeof document === 'undefined' || !document.head) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=optional';
+    document.head.appendChild(link);
+  }
 
   function escapeHtml(str) {
     if (typeof global.SecurityUtils !== 'undefined' && global.SecurityUtils.escapeHtml) {
