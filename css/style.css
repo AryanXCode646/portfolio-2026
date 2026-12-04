@@ -5,7 +5,7 @@
    Enhanced with Neural Sandbox, MONOPOLY Voice Emulator, AI Companion & WAF
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@800;900&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700;800&family=Syne:wght@700;800;900&display=swap');
+/* Consolidated font loading via <link> in index.html */
 
 :root {
   /* Vercel/Linear Pro Engineer Theme */
@@ -18,13 +18,13 @@
   --border-active: #ffffff;
 
   --text-main: #ededed;
-  --text-sub: #a1a1aa;
-  --text-dim: #71717a;
+  --text-sub: #b4b4be;
+  --text-dim: #9ca3af;
 
-  --neon-cyan: #3b82f6;
-  --neon-cyan-glow: rgba(59, 130, 246, 0.2);
-  --neon-violet: #8b5cf6;
-  --neon-violet-glow: rgba(139, 92, 246, 0.2);
+  --neon-cyan: #38bdf8;
+  --neon-cyan-glow: rgba(56, 189, 248, 0.2);
+  --neon-violet: #c4b5fd;
+  --neon-violet-glow: rgba(196, 181, 253, 0.2);
   --neon-lime: #10b981;
   --neon-emerald: #10b981;
 
@@ -53,8 +53,8 @@
   --border-active: #000000;
 
   --text-main: #09090b;
-  --text-sub: #52525b;
-  --text-dim: #a1a1aa;
+  --text-sub: #3f3f46;
+  --text-dim: #52525b;
 
   --neon-cyan: #2563eb;
   --neon-cyan-glow: rgba(37, 99, 235, 0.1);
@@ -857,7 +857,6 @@ a {
   border-radius: 6px;
   font-family: var(--font-mono);
   font-size: 0.85rem;
-  outline: none;
 }
 
 /* ==========================================================================
@@ -967,8 +966,7 @@ a {
   color: var(--text-main);
   font-family: var(--font-mono);
   font-size: 0.9rem;
-  outline: none;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .skills-search-input:focus {
@@ -1488,9 +1486,9 @@ a {
 
 .term-input-field {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
-  outline: none;
   color: #f8fafc;
   font-family: var(--font-mono);
   font-size: 0.92rem;
@@ -1578,6 +1576,7 @@ a {
   left: 2.25rem;
   width: 380px;
   max-width: calc(100vw - 3rem);
+  visibility: hidden;
   height: 520px;
   max-height: calc(100vh - 8rem);
   z-index: 1500;
@@ -1592,6 +1591,7 @@ a {
 }
 
 .ai-companion-dialog.active {
+  visibility: visible;
   opacity: 1;
   pointer-events: auto;
   transform: translateY(0) scale(1);
@@ -1727,6 +1727,7 @@ a {
 
 .ai-input-box {
   flex: 1;
+  min-width: 0;
   padding: 0.65rem 0.85rem;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-subtle);
@@ -1734,7 +1735,6 @@ a {
   color: var(--text-main);
   font-family: inherit;
   font-size: 0.82rem;
-  outline: none;
 }
 
 .ai-input-box:focus {
@@ -1942,8 +1942,7 @@ a {
   color: var(--text-main);
   font-family: inherit;
   font-size: 0.95rem;
-  outline: none;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .form-textarea {
@@ -1975,7 +1974,7 @@ a {
 }
 
 .footer-text {
-  color: var(--text-dim);
+  color: var(--text-sub);
   font-family: var(--font-mono);
   font-size: 0.82rem;
 }
@@ -2139,6 +2138,7 @@ a {
 
   .hero-typing-box {
     justify-content: center;
+    min-height: 3.8rem;
   }
 
   .hero-actions {
@@ -2164,6 +2164,15 @@ a {
 }
 
 @media (max-width: 768px) {
+  .nav-container {
+    gap: 0.5rem;
+  }
+
+  .nav-actions {
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+
   .nav-links {
     position: fixed;
     top: 5rem;
@@ -2175,11 +2184,15 @@ a {
     gap: 1.5rem;
     border-bottom: 1px solid var(--border-subtle);
     clip-path: circle(0% at top right);
+    visibility: hidden;
+    pointer-events: none;
     transition: clip-path 0.4s ease-in-out;
   }
 
   .nav-links.mobile-open {
     clip-path: circle(150% at top right);
+    visibility: visible;
+    pointer-events: auto;
   }
 
   .mobile-menu-btn {
@@ -2354,4 +2367,219 @@ a {
 
   --nav-bg: rgba(0, 0, 0, 0.8);
   --modal-bg: rgba(0, 0, 0, 0.95);
+}
+
+
+/* ==========================================================================
+   ACCESSIBILITY, FOCUS INDICATORS, NEURAL INPUTS & REDUCED MOTION
+   ========================================================================== */
+:focus-visible {
+  outline: 2px solid var(--neon-cyan) !important;
+  outline-offset: 2px !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 10000;
+  padding: 0.65rem 1.1rem;
+  background: var(--neon-cyan);
+  color: #030712;
+  font-weight: 700;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.honeypot-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hero-role-line {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  color: var(--neon-cyan);
+  margin: 0.75rem 0 0.5rem;
+  letter-spacing: 0.01em;
+}
+
+.stat-detail {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-sub);
+  margin-top: 0.25rem;
+}
+
+.skill-tier-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  color: var(--neon-cyan);
+  white-space: nowrap;
+}
+
+.neural-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.neural-slider-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.neural-slider-item input[type="range"] {
+  width: 100%;
+  accent-color: var(--neon-cyan);
+  cursor: pointer;
+}
+
+.neural-readout-bar {
+  margin-top: 0.85rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(6, 182, 212, 0.06);
+  color: var(--text-main);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.term-inline-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.ai-subtitle-tag {
+  font-size: 0.68rem;
+}
+
+.ai-link {
+  color: var(--neon-cyan);
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.modal-project-heading {
+  font-size: clamp(1.2rem, 2.5vw, 1.65rem);
+  margin: 0.35rem 0;
+}
+
+/* Responsive hardening for 320px+ viewports */
+html,
+body {
+  overflow-x: clip;
+}
+
+.container,
+.hero-grid > *,
+.projects-grid > *,
+.skills-grid > *,
+.contact-grid > *,
+.voice-emulator-grid > * {
+  min-width: 0;
+}
+
+.code-preview-block {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  .neural-inputs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .voice-emulator-hub {
+    padding: 1.25rem;
+  }
+
+  .modal-box {
+    width: calc(100% - 1.5rem);
+    max-height: calc(100vh - 2rem);
+    padding: 1.25rem;
+  }
+
+  .ai-companion-dialog {
+    width: calc(100vw - 1.5rem);
+    right: 0.75rem;
+    bottom: 4.5rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .logo-year,
+  .nav-actions .btn-primary {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .neural-inputs-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .pulse-dot,
+  .typing-cursor,
+  .ai-trigger-pulse,
+  .wave-bar {
+    animation: none !important;
+  }
+
+  .reveal-on-scroll {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

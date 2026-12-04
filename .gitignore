@@ -50,3 +50,8 @@ venv/
 !.vscode/extensions.json
 *.swp
 *.swo
+
+# Playwright & Lighthouse artifacts
+test-results/
+playwright-report/
+lighthouse-reports/
