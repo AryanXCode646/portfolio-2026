@@ -66,9 +66,9 @@
       return `**${exp.role}** (${exp.period}) at ${exp.organization}: ${exp.description}`;
     }
 
-    if (q.includes('contact') || q.includes('hire') || q.includes('email') || q.includes('phone') || q.includes('reach')) {
+    if (q.includes('contact') || q.includes('hire') || q.includes('email') || q.includes('reach')) {
       const p = data.personal;
-      return `You can reach **${p.name}** via:\n- **Email:** ${p.email}\n- **Phone:** ${p.phone}\n- **GitHub:** [${p.github}](${p.github})\n- **LinkedIn:** [${p.linkedin}](${p.linkedin})`;
+      return `You can reach **${p.name}** via:\n- **Email:** ${p.email}\n- **GitHub:** [${p.github}](${p.github})\n- **LinkedIn:** [${p.linkedin}](${p.linkedin})`;
     }
 
     if (q.includes('who are you') || q.includes('who is aryan') || q.includes('about')) {
