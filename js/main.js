@@ -833,7 +833,6 @@
   function initSecureContactBindings() {
     if (typeof portfolioData === 'undefined') return;
     const emailVal = portfolioData.personal.email;
-    const phoneVal = portfolioData.personal.phone;
 
     document.querySelectorAll('.secure-email-target').forEach((el) => {
       const span = el.querySelector('.contact-text') || el;
@@ -841,10 +840,6 @@
       if (el.tagName === 'A') {
         el.setAttribute('href', `mailto:${emailVal}`);
       }
-    });
-
-    document.querySelectorAll('.secure-phone-target').forEach((el) => {
-      el.textContent = phoneVal;
     });
   }
 
@@ -921,13 +916,6 @@
     if (copyEmailBtn) {
       copyEmailBtn.addEventListener('click', () => {
         copyTextToClipboard(portfolioData.personal.email, 'Email address copied.');
-      });
-    }
-
-    const copyPhoneBtn = document.getElementById('copy-phone-btn');
-    if (copyPhoneBtn) {
-      copyPhoneBtn.addEventListener('click', () => {
-        copyTextToClipboard(portfolioData.personal.phone, 'Phone number copied.');
       });
     }
   }

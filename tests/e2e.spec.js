@@ -195,4 +195,28 @@ test.describe('Portfolio 2026 — Functional, Security, Accessibility & Responsi
     await expect(page.locator('#projects-grid .project-card')).toHaveCount(6);
     expect(errors).toEqual([]);
   });
+
+  test('does not expose phone number and preserves email, social links, and contact form', async ({ page }) => {
+    await page.goto('/');
+
+    const bodyText = await page.locator('body').innerText();
+    expect(bodyText).not.toContain('9219191966');
+    expect(bodyText).not.toContain('Phone / WhatsApp');
+
+    await expect(page.locator('.secure-phone-target')).toHaveCount(0);
+    await expect(page.locator('#copy-phone-btn')).toHaveCount(0);
+    await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+
+    await expect(page.locator('#contact .secure-email-target')).toHaveText('aryansaxena407@gmail.com');
+    await expect(page.locator('#copy-email-btn')).toBeVisible();
+
+    await expect(page.locator('a[href="https://github.com/AryanXCode646"]').first()).toBeVisible();
+    await expect(page.locator('a[href="https://www.linkedin.com/in/aryan-saxena-0213363ab"]').first()).toBeVisible();
+
+    await page.fill('#contact-name', 'Test User');
+    await page.fill('#contact-email', 'test@example.com');
+    await page.fill('#contact-message', 'Checking contact form functionality.');
+    await page.click('#contact-form button[type="submit"]');
+    await expect(page.locator('#toast-container')).toContainText('mail client');
+  });
 });

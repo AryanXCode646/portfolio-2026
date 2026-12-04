@@ -18,7 +18,6 @@
         'Computer Science undergraduate (B.Tech CSE, 2023–2027) focused on AI/ML, data science, computer vision, autonomous systems, and scientific computing. I build reproducible Python and web software with explicit validation, automated tests, and honest engineering documentation.',
       status: 'Open to Software Engineering & AI/ML Internships',
       location: 'Rudrapur (U.S. Nagar), Uttarakhand, India',
-      phone: '+91 9219191966',
       email: 'aryansaxena407@gmail.com',
       github: 'https://github.com/AryanXCode646',
       githubUsername: 'AryanXCode646',

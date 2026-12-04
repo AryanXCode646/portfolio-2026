@@ -377,7 +377,6 @@
       };
 
       addRow('Email', p.email, `mailto:${p.email}`);
-      addRow('Phone', p.phone, null);
       addRow('Location', p.location, null);
       addRow('GitHub', p.github, p.github);
       addRow('LinkedIn', p.linkedin, p.linkedin);

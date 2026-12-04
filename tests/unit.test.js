@@ -182,3 +182,17 @@ test('Production build script generates _site with only runtime assets', async (
     assert.equal(fs.existsSync(path.join(outputDir, relPath)), false, `_site must exclude ${relPath}`);
   }
 });
+
+test('personal.phone and raw phone digits are removed from source and _site output', () => {
+  assert.equal(portfolioData.personal.phone, undefined);
+  assert.equal('phone' in portfolioData.personal, false);
+  const { outputDir } = require('node:fs').existsSync(path.join(__dirname, '..', '_site'))
+    ? { outputDir: path.join(__dirname, '..', '_site') }
+    : { outputDir: null };
+  if (outputDir) {
+    const html = fs.readFileSync(path.join(outputDir, 'index.html'), 'utf8');
+    const dataJs = fs.readFileSync(path.join(outputDir, 'js', 'data.js'), 'utf8');
+    assert.equal(html.includes('9219191966'), false);
+    assert.equal(dataJs.includes('9219191966'), false);
+  }
+});
