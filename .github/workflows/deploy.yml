@@ -60,10 +60,7 @@ jobs:
           retention-days: 14
 
       - name: Package static site
-        run: |
-          mkdir -p _site
-          cp index.html favicon.svg robots.txt sitemap.xml .nojekyll _headers _site/
-          cp -r css js _site/
+        run: npm run build
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

@@ -4,6 +4,7 @@
   "private": true,
   "description": "Engineering portfolio of Aryan Saxena",
   "scripts": {
+    "build": "node scripts/build.mjs",
     "lint": "eslint js/*.js tests/*.js",
     "validate:html": "html-validate index.html",
     "test:unit": "node --test tests/unit.test.js",

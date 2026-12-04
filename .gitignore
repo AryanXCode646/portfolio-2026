@@ -51,6 +51,9 @@ venv/
 *.swp
 *.swo
 
+# Build output
+_site/
+
 # Playwright & Lighthouse artifacts
 test-results/
 playwright-report/

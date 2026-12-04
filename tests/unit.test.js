@@ -143,3 +143,42 @@ test('Cloudflare Pages _headers defines required HTTP security headers without u
   const scriptSrcMatch = cspLine.match(/script-src\s+([^;]+);/);
   assert.ok(scriptSrcMatch && !scriptSrcMatch[1].includes('unsafe-inline'), 'HTTP CSP script-src must not allow unsafe-inline');
 });
+
+test('wrangler.toml configures Cloudflare Pages output directory to _site', () => {
+  const wranglerRaw = fs.readFileSync(path.join(__dirname, '..', 'wrangler.toml'), 'utf8');
+  assert.match(wranglerRaw, /pages_build_output_dir\s*=\s*"_site"/);
+});
+
+test('Production build script generates _site with only runtime assets', async () => {
+  const { buildSite } = await import('../scripts/build.mjs');
+  const { outputDir } = buildSite();
+
+  const expectedFiles = [
+    'index.html',
+    'favicon.svg',
+    'robots.txt',
+    'sitemap.xml',
+    '.nojekyll',
+    '_headers',
+    'css/style.css',
+    'js/main.js',
+    'js/security.js'
+  ];
+  for (const relPath of expectedFiles) {
+    assert.ok(fs.existsSync(path.join(outputDir, relPath)), `_site must include ${relPath}`);
+  }
+
+  const excludedPaths = [
+    'tests',
+    'scripts',
+    'lighthouse-reports',
+    'node_modules',
+    '.git',
+    'package.json',
+    'wrangler.toml',
+    'README.md'
+  ];
+  for (const relPath of excludedPaths) {
+    assert.equal(fs.existsSync(path.join(outputDir, relPath)), false, `_site must exclude ${relPath}`);
+  }
+});
